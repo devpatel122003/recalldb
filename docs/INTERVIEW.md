@@ -46,12 +46,13 @@ topic" and "fact present" look alike to an embedding similarity threshold.
 | Same, with cross-encoder | Reranking about 54 ms of 66 ms | same run |
 | 100,000 passages, exact vector scan | The scan itself, about 70 ms p50 | `runs/*-scale-100000` |
 | Fresh process | First neural query about 4 s (PyTorch and model load) | `runs/*-coldstart` |
+| Fresh server, warm-up on (default for `serve`) | Ready after about 4.3 s instead of 0.4 s; first search about 28 ms instead of about 4 s | `runs/*-coldstart`, `server_*` cases |
 | Ingestion | Embedding: about 180 passages per second on 4 CPUs, nothing cached | `runs/*-scale-100000` manifest and raw ingest row |
 
-The cheapest real improvements, in order: warm the model at server start (cold
-start), cache query vectors across users (already per process), use HNSW once a
-collection passes tens of thousands of passages, and drop the reranker unless a
-test set shows it helps.
+Warming the model at server start is done: the cost moved from the first user's
+request to startup. The next cheap improvements: cache query vectors across
+processes (today per process), use HNSW once a collection passes tens of
+thousands of passages, and drop the reranker unless a test set shows it helps.
 
 ## Costs at 10x load (reasoning, not measured)
 
@@ -94,20 +95,26 @@ and resolves to identical stored text.
 
 **3. Your threshold was "calibrated". On what, and does it work?**
 On 21 tuning questions from document families that never appear in the
-held-out set. It does not fix the main failure: three tuning errors remain at
-every threshold, and on held-out questions 4 of 5 unanswerable ones were still
-answered. The problem is structural, not a bad number: a passage about burst
+held-out set. On its own it could not fix abstention: three tuning errors
+remained at every threshold. The problem was structural: a passage about burst
 limits in v1 is very similar to a question about burst allowance in v1, even
-though the allowance only exists in v2. The next step would be checking that the
-specific entity in the question appears in the passage, or a small
-entailment model.
+though the allowance only exists in v2. So I added a rule with no fitted
+parameter: if a key term of the question ("burst", "replay") appears in another
+release of the document but not in the cited release, that release does not
+have the answer. On 22 fresh questions committed before the rule existed, answers
+to unanswerable questions fell from 9 of 10 to 4 of 10 with no new missed answer,
+and all 4 "wrong release" questions were refused. It costs one missed answer on
+the held split, where v1 says "acknowledgement" and v2 says "ack". Questions about
+something that exists nowhere in the corpus are still the weak part.
 
 **4. You changed code after looking at held-out results. Isn't that leakage?**
-Yes, and it is disclosed. Two defects (title lines cited as passages, and a
-one-release FAQ copy blocking comparisons) were found by reading held-out
-failures. Both are structural bugs with regression tests, and BENCHMARKS.md shows
-before and after runs side by side. The after numbers are optimistic for that
-set; a fresh held-out set would be needed for a clean number.
+Yes, and it is disclosed. Defects found by reading held-out failures (title
+lines cited as passages, a one-release FAQ copy blocking comparisons, and an
+ordering bug in the release-gap rule) have regression tests, and BENCHMARKS.md
+shows before and after runs side by side. The held numbers are optimistic for
+that reason. For the abstention change I wrote a fresh set of 22 questions and
+committed it before changing any evidence code, so the git history shows the
+fresh numbers could not have been tuned to.
 
 **5. How does access control hold up?**
 Grants are checked before any query touches passages, and the SQL filters by
@@ -124,4 +131,4 @@ Review before using: these describe this repository's code and runs, and every
 number is in BENCHMARKS.md. Be ready to walk through each one.
 
 - Built RecallDB, a search tool for versioned manuals on PostgreSQL and pgvector that answers only with quotations linked to exact character ranges, after finding that a reported 208 ms vs 37 ms latency gap came from a 4 s model load landing on whichever mode ran first.
-- Wrote a 35-question test set split by document family and showed ranking was not the bottleneck: hybrid search put 21 of 22 judged passages in the top 10, but 4 of 5 questions about features absent from the requested release were still answered.
+- Cut answers to unanswerable questions from 9 of 10 to 4 of 10 on a test set committed before the change, by refusing a passage when a key term of the question exists only in another release of that document (users asked v1 about a v2-only "replay" command).

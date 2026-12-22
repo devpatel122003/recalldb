@@ -17,13 +17,20 @@ Added
 Changed
 - `app.py` is now a thin entry point; code lives in the `recalldb/` package. `POST /search`, `POST /answer` and `GET /source/...` keep their fields (new fields are only added).
 - Fixtures moved from `docs/` to `fixtures/manual/`; `corpus.py` writes there and regenerates identical files.
-- The evidence threshold is fitted on tuning questions (0.2733 for the pinned MiniLM) instead of the fixed 0.34.
+- The evidence threshold is fitted on tuning questions (0.3133 for the pinned MiniLM, with the release-gap rule) instead of the fixed 0.34.
 - Model weights are never downloaded implicitly; use `python -m recalldb models download`.
 - CI: locked dependencies, lint, tests against PostgreSQL + pgvector with the hash encoder, opt-in real-model job.
 
 Known issues
 - Questions about a feature that exists only in another release are usually answered anyway (see BENCHMARKS.md section 2).
 - No authentication; do not expose beyond localhost.
+
+### Since the first draft of this release
+
+- Release-gap rule: an answer is refused when a key term of the question appears in another release of the cited document but not in the cited release; the reason names the term and the release. Measured on a fresh question set committed before the change.
+- Identical passages (shared boilerplate) are listed once per ranking list, with the others in `duplicates`; comparisons quote the sentence that changed.
+- `python -m recalldb serve` loads the embedding model before accepting requests (`RECALLDB_WARM=0` to skip).
+- CI also runs `mypy recalldb` and `actionlint`. The library view says where a failed job stopped instead of showing a half-filled progress bar.
 
 ## v1 (4895fad, historical)
 

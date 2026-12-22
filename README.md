@@ -58,7 +58,7 @@ Offline, without PyTorch: `pip install -r requirements/test.txt` and `export REC
 ```bash
 python -m pytest -q                                        # needs DATABASE_URL; creates and drops its own database
 REAL_MODEL=1 python -m pytest -q tests/test_real_model.py  # pinned MiniLM regression
-ruff check . && ruff format --check . && mypy
+ruff check . && ruff format --check . && mypy recalldb && actionlint
 ```
 
 ### Cleanup
@@ -91,16 +91,17 @@ flowchart LR
 
 * **Ingestion** stores each parsed revision with its full text, chunks it with exact offsets, and writes a complete new generation that becomes visible through one pointer update. Unchanged text reuses cached vectors. See the [design note](docs/DESIGN.md) for why it publishes by generation rather than updating rows.
 * **Retrieval** checks the caller's grants first, filters by collection, generation and version in SQL, then ranks. Fusion adds `1/(60 + rank)` per list and breaks ties by passage ID.
-* **Answers** are quotations only. A comparison needs a supporting passage from each requested release; the semantic evidence threshold (0.2733 for the pinned MiniLM) was fitted on tuning questions only ([calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)).
+* **Answers** are quotations only. A comparison needs a supporting passage from each requested release and quotes the sentence that changed. A passage is not evidence when a key term of the question appears in another release of its document but not in its own; the answer then names the term and the release that has it. The semantic evidence threshold (0.3133 for the pinned MiniLM) was fitted on tuning questions only ([calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)).
+* **Duplicates**: passages with identical text (shared boilerplate across pages) are listed once, with the others named in `duplicates`, so they cannot fill every candidate slot.
+* **Startup**: `python -m recalldb serve` loads the embedding model before accepting requests (`RECALLDB_WARM=0` turns this off), so the first user does not wait about 4 s for it.
 
 ## Limitations
 
-* Abstention is unreliable on questions about a feature that exists in another release, or about a nearby topic. See the evaluation above.
-* Comparisons cite the first passing passage per release, which is sometimes an overview section rather than the changed line.
+* Questions about something that exists nowhere in the corpus are still often answered from a page on the same topic. The release-gap rule only covers facts present in another release, and it refuses valid answers when releases word the same thing differently ("ack" versus "acknowledgement").
 * Principals are simulated with a request header; there is no authentication. Do not expose the server beyond localhost.
 * No OCR: scanned PDFs are rejected with a reason. No URL crawling by design.
 * Exact vector search is used on the request path. At 100,000 synthetic passages an exact scan took about 70 ms p50 on the benchmark machine; HNSW is measured in [BENCHMARKS.md](BENCHMARKS.md) but not enabled.
-* The evaluation sets are small and authored for this project (20 + 24 documents, 30 + 35 questions). They test version handling, not general retrieval quality; SciFact is the only public benchmark.
+* The evaluation sets are small and authored for this project (20 + 36 documents, 30 + 57 questions). They test version handling, not general retrieval quality; SciFact is the only public benchmark.
 
 ## More
 

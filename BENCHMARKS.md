@@ -6,7 +6,7 @@ holds `manifest.json` (revision, dirty state, data digest, seed, hardware,
 dependency versions, exact command, warmup, repetitions, units), compact
 `raw.jsonl` and `summary.json`. Nothing in these tables was typed by hand.
 
-**Read this first.** The two authored sets are small (20 and 24 documents) and
+**Read this first.** The two authored sets are small (20 and 36 documents) and
 were written to stress version handling. They do not establish general
 retrieval quality. SciFact is the only public benchmark here. The hash test
 encoder is never used for any number on this page.

@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -282,20 +283,19 @@ def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) 
     """The README summary paragraph, computed from raw rows so no number is typed by hand."""
     m, s = load(d)
     cfg = "hybrid/heading"
-    rows = [json.loads(line) for line in (d / "raw.jsonl").open()]
-    q = [r for r in rows if r.get("kind") == "quality" and r["config"] == cfg]
-    queries = {r["query"]: r for r in json.loads((ROOT / "evaluation" / "versioned_queries.json").read_text())}
+    pairs = run_queries(d, cfg)
+    q = [r for r, _ in pairs]
     spans = covered = 0
-    for r in q:
+    for r, question in pairs:
         if r["answerable"]:
-            n = len(queries[r["query"]]["relevant"])
+            n = len(question["relevant"])
             spans += n
             covered += round(r["recall10"] * n)
     un = [r for r in q if not r["answerable"]]
     ans = [r for r in q if r["answerable"]]
     text = (
         f"On {len(q)} held-out questions over versioned documents ([run]({rel(d)}), [method](BENCHMARKS.md)), the "
-        f"default hybrid search put {covered} of {spans} judged passages in the top 10 and abstained on "
+        f"default hybrid search put {covered} of {spans} judged passages in the top 10 and gave no answer to "
         f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions; "
         f"{sum(r['answered'] for r in un)} of the {len(un)} questions with no answer in the requested release "
         "were still answered."
@@ -308,10 +308,12 @@ def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) 
         text += (
             f" On {len(common)} fresh questions written and committed before the release-gap rule existed "
             f"([before]({rel(fresh[0])}), [after]({rel(fresh[1])})), that rule cut answers to unanswerable "
-            f"questions from {sum(r['answered'] for r in ub)} of {len(ub)} to {sum(r['answered'] for r in ua)}; "
-            f"missed answers went from {sum(b[k]['missed'] for k in common)} to {sum(a[k]['missed'] for k in common)}. "
-            "Questions about something that exists nowhere in the corpus remain the weak part."
+            f"questions from {sum(r['answered'] for r in ub)} of {len(ub)} to {sum(r['answered'] for r in ua)} "
+            f"of {len(ua)}; "
         )
+        mb, ma = sum(b[k]["missed"] for k in common), sum(a[k]["missed"] for k in common)
+        text += f"missed answers stayed at {ma}. " if mb == ma else f"missed answers went from {mb} to {ma}. "
+        text += "Questions about something that exists nowhere in the corpus remain the weak part."
     if sci:
         _, ss = load(sci)
         c = ss["configs"]
@@ -352,12 +354,29 @@ def same_corpus_after(before: Path, prefix: str) -> Path | None:
     return None
 
 
-def _per_query(d: Path, cfg: str) -> dict[str, dict]:
-    return {
-        r["query"]: r
-        for r in map(json.loads, (d / "raw.jsonl").open())
-        if r.get("kind") == "quality" and r["config"] == cfg
-    }
+def run_queries(d: Path, cfg: str) -> list[tuple[dict, dict]]:
+    """(raw row, question) pairs of one configuration, matched by position.
+
+    Question texts repeat across releases ("burst allowance" for v1 and v2), so rows
+    cannot be keyed by text. The question file is read at the run's own revision and
+    filtered to its split, in the order the run asked them; texts must line up."""
+    m = load(d)[0]
+    raw = subprocess.run(
+        ["git", "show", f"{m['revision']}:evaluation/versioned_queries.json"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    split = m["data"]["split"]
+    qs = [q for q in json.loads(raw) if split == "all" or q["split"] == split]
+    rows = [r for r in map(json.loads, (d / "raw.jsonl").open()) if r.get("kind") == "quality" and r["config"] == cfg]
+    assert [r["query"] for r in rows] == [q["query"] for q in qs], f"{d}: rows do not follow the question file"
+    return list(zip(rows, qs, strict=True))
+
+
+def _per_query(d: Path, cfg: str) -> dict[tuple, dict]:
+    return {(q["query"], q["version"], json.dumps(q["versions"])): r for r, q in run_queries(d, cfg)}
 
 
 def abstention_table(pairs: list[tuple[str, Path, Path]]) -> str:
@@ -373,7 +392,8 @@ def abstention_table(pairs: list[tuple[str, Path, Path]]) -> str:
             common = [q for q in b if q in a and b[q]["answerable"] == a[q]["answerable"]]
             dropped = sorted(set(b) ^ set(a) | {q for q in b if q in a and b[q]["answerable"] != a[q]["answerable"]})
             if dropped and cfg == "hybrid/heading":
-                notes.append(f"{split}: excluded because the label changed between runs: " + "; ".join(dropped))
+                names = "; ".join(f"{k[0]} ({k[1] or 'any release'})" for k in dropped)
+                notes.append(f"{split}: excluded because the label changed between runs: {names}")
             for label, runs, d in (("before", b, before), ("after", a, after)):
                 qs = [runs[q] for q in common]
                 un = [r for r in qs if not r["answerable"]]

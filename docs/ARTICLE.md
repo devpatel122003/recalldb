@@ -37,7 +37,7 @@ wording could not leak across.
 Observed on the 23 held-out questions (`python -m evaluation.quality --dataset versioned --split held`):
 
 * Ranking was nearly solved for everything except PostgreSQL's all-terms text
-  search. The default hybrid search put 21 of 22 judged passages in the top 10.
+  search. The default hybrid search put 22 of 23 judged passages in the top 10.
 * Answering was not. With embeddings in the loop, 4 of 5 questions whose answer
   does not exist in the requested release were answered anyway. With BM25 and an
   all-terms evidence rule, nothing was answered wrongly, but 14 of 18 answerable
@@ -68,9 +68,23 @@ Small authored sets, one public benchmark, CPU only, one machine, MiniLM only.
 The scale experiment uses synthetic text and measures HNSW against exact search,
 not relevance.
 
-## Next experiment
+## The next experiment, run
 
-Make abstention depend on the question's specific entity or value appearing in
-the passage (a key like `burst allowance` or `E4013`), then try a small
-entailment model as a second check, and measure false answers and missed answers
-on a new held-out family set written before looking at results.
+I did the experiment this section used to propose, in a narrower form. Most
+wrong answers were about a feature that exists in a *different release*: "dlq
+replay command" asked of v1, when only v2 mentions replay. So a passage is no
+longer evidence when a key term of the question appears in another release of
+its document but nowhere in its own. The rule has no fitted parameter.
+
+To keep myself honest, I first wrote six new document families and 22 questions
+and committed them before touching the evidence code. On those fresh questions,
+answers to unanswerable questions fell from 9 of 10 to 4 of 10, all four "wrong
+release" questions were refused, and missed answers stayed at one. On the
+held-out set, where I had read the failures, it also cost one valid answer: v1
+says "acknowledgement" where v2 says "ack", so the rule thought v2 lacked it.
+
+What is left is the harder half: questions about something that exists nowhere
+in the corpus ("can audit logs be exported to a SIEM"). A term-presence rule
+there would also refuse paraphrases, whose words are often absent from the
+passage. A small entailment model is still the next thing to try, measured the
+same way: new questions committed first.

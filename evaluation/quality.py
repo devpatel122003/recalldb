@@ -84,6 +84,9 @@ def evaluate_query(collection: str, q: dict, c: dict, spans: datasets.Spans) -> 
         "answered": answered,
         "query_kind": q["kind"],
         "query": q["query"],
+        # the same text can be asked of different releases ("burst allowance" v1 and v2)
+        "version": q["version"],
+        "versions": q["versions"],
         "top": [h["id"] for h in hits[:5]],
     }
     if q["units"]:

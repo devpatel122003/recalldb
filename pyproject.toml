@@ -22,6 +22,7 @@ ignore = ["S101", "S608", "S311", "B008", "SIM105", "E501"]  # E501: ruff format
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 "evaluation/*" = ["S603", "S607"]  # local benchmark scripts run git and python with fixed arguments
+"scripts/*" = ["S603", "S607"]  # report.py reads the question file at a run's recorded revision with git show
 
 [tool.mypy]
 python_version = "3.12"
