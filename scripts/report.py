@@ -141,12 +141,28 @@ def coldstart_table(d: Path) -> str:
         "| Case | Import ms (median) | First query ms (median) | Second query ms (median) | Trials |",
         "|---|---|---|---|---|",
     ]
+    server = {k: c for k, c in s.items() if k.startswith("server_")}
     for name, c in s.items():
+        if name in server:
+            continue
         med = {k: sorted(v)[len(v) // 2] for k, v in c.items()}
         rows.append(
             f"| {name} | {med['import_ms']:.0f} | {med['first_query_ms']:.0f} | {med['second_query_ms']:.1f} | "
             f"{len(c['import_ms'])} |"
         )
+    if server:
+        rows += [
+            "",
+            "| Server (hybrid search over HTTP) | Start to /healthz ms | First query ms | Second query ms | Trials |",
+            "|---|---|---|---|---|",
+        ]
+        for name, c in server.items():
+            med = {k: sorted(v)[len(v) // 2] for k, v in c.items()}
+            label = "warm-up on (`RECALLDB_WARM=1`)" if name.endswith("_on") else "warm-up off"
+            rows.append(
+                f"| {label} | {med['ready_ms']:.0f} | {med['first_query_ms']:.0f} | {med['second_query_ms']:.1f} | "
+                f"{len(c['ready_ms'])} |"
+            )
     rows.append("")
     rows.append(
         f"Fresh Python process per trial; the OS file cache was warm. {provenance(m)} "

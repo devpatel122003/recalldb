@@ -63,3 +63,26 @@ def test_missing_source_is_404(client, manual):
 def test_home_page(client):
     r = client.get("/")
     assert r.status_code == 200 and "RecallDB" in r.text
+
+
+def test_server_warms_the_encoder_at_start(hash_encoder, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from recalldb import api
+
+    calls = []
+
+    class Spy:
+        revision = "spy"
+
+        def encode(self, texts):
+            calls.append(list(texts))
+            return hash_encoder.encode(texts)
+
+    monkeypatch.setenv("RECALLDB_WARM", "1")
+    api.use_encoder(Spy())
+    try:
+        with TestClient(api.app):  # entering the client runs the lifespan startup
+            assert calls == [["warm up"]]
+    finally:
+        api.use_encoder(hash_encoder)

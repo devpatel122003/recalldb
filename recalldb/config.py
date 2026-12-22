@@ -64,3 +64,8 @@ def allow_downloads() -> bool:
 def encoder_name() -> str:
     """`minilm` (default) or `hash` (deterministic test encoder, never quality evidence)."""
     return os.getenv("RECALLDB_ENCODER", "minilm")
+
+
+def warm_on_start() -> bool:
+    """Load the embedding model at server start (see api.lifespan)."""
+    return os.getenv("RECALLDB_WARM", "0") == "1"

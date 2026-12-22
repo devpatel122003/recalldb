@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -93,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "serve":
         import uvicorn
 
+        os.environ.setdefault("RECALLDB_WARM", "1")  # set RECALLDB_WARM=0 for a fast start
         uvicorn.run("recalldb.api:app", host=a.host, port=a.port)
     return 0
 

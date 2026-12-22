@@ -11,9 +11,11 @@ the X-RecallDB-Principal header and calls access.require before reading data.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
@@ -29,7 +31,25 @@ from .retrieval import Query
 from .sources import SourceError, classify
 
 STATIC = Path(__file__).parent / "static"
-app = FastAPI(title="RecallDB", version="2.0")
+log = logging.getLogger("recalldb")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """With RECALLDB_WARM=1 (the default for `python -m recalldb serve`), load the embedding
+    model and run one encode before the server accepts requests, so no user pays the
+    ~4 s first-query cost measured in runs/*-coldstart. A missing model is logged, not fatal."""
+    if config.warm_on_start():
+        t = time.perf_counter()
+        try:
+            encoder().encode(["warm up"])
+            log.info("embedding model warm in %.0f ms", (time.perf_counter() - t) * 1000)
+        except ModelUnavailable as exc:
+            log.warning("model not warmed: %s", exc)
+    yield
+
+
+app = FastAPI(title="RecallDB", version="2.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 

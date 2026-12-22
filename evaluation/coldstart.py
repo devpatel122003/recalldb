@@ -6,15 +6,23 @@ Each trial starts a new Python process that imports the package, runs one query
 and reports where the time went. Requires an indexed `manual` collection
 (run `python app.py` first). The OS file cache stays warm between trials, so this
 is a process cold start, not a machine cold start.
+
+The `server` cases start `python -m recalldb serve` with RECALLDB_WARM=0 and =1,
+and time (a) start to a passing /healthz and (b) the first and second hybrid
+search over HTTP, which is what a user of a freshly started server waits for.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
+import socket
 import subprocess
 import sys
 import time
+
+import httpx
 
 from evaluation.runlog import Run
 
@@ -35,6 +43,49 @@ print(json.dumps({"import_ms": (t1-t0)*1000, "first_query_ms": (t2-t1)*1000, "se
 """
 
 
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _post(url: str, body: dict) -> float:
+    t = time.perf_counter()
+    httpx.post(url, json=body, headers={"X-RecallDB-Principal": "eval"}, timeout=120).raise_for_status()
+    return (time.perf_counter() - t) * 1000
+
+
+def server_trial(warm: bool) -> dict:
+    port = _free_port()
+    env = dict(os.environ, RECALLDB_WARM="1" if warm else "0")
+    t0 = time.perf_counter()
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "recalldb", "serve", "--port", str(port)],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        base = f"http://127.0.0.1:{port}"
+        while True:
+            try:
+                if httpx.get(base + "/healthz", timeout=2).status_code == 200:
+                    break
+            except httpx.TransportError:
+                pass  # not listening yet
+            if proc.poll() is not None or time.perf_counter() - t0 > 120:
+                raise RuntimeError("server did not start")
+            time.sleep(0.05)
+        ready = (time.perf_counter() - t0) * 1000
+        q = {"query": "Which retry setting changed?", "collection": "manual", "mode": "hybrid"}
+        first = _post(base + "/api/search", q)
+        second = _post(base + "/api/search", dict(q, query="How long can a worker hold a job?"))
+        return {"ready_ms": ready, "first_query_ms": first, "second_query_ms": second}
+    finally:
+        proc.terminate()
+        proc.wait(timeout=30)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--trials", type=int, default=3)
@@ -46,7 +97,7 @@ def main(argv=None) -> int:
         data={"collection": "manual"},
         settings={
             "trials": a.trials,
-            "cases": [f"{m}{'+rerank' if r else ''}" for m, r in cases],
+            "cases": [f"{m}{'+rerank' if r else ''}" for m, r in cases] + ["server_warm_off", "server_warm_on"],
             "note": "fresh process per trial; OS page cache warm",
         },
     )
@@ -67,6 +118,12 @@ def main(argv=None) -> int:
             run.record(kind="coldstart", case=name, trial=trial, process_wall_ms=wall, **row)
             summary.setdefault(name, []).append(dict(row, process_wall_ms=wall))
             print(name, json.dumps({k: round(v, 1) for k, v in row.items()}), f"wall {wall:.0f} ms")
+        for warm in (False, True) if trial % 2 == 0 else (True, False):
+            name = f"server_warm_{'on' if warm else 'off'}"
+            row = server_trial(warm)
+            run.record(kind="coldstart", case=name, trial=trial, **row)
+            summary.setdefault(name, []).append(row)
+            print(name, json.dumps({k: round(v, 1) for k, v in row.items()}))
     agg = {k: {m: sorted(r[m] for r in v) for m in v[0]} for k, v in summary.items()}
     run.finish(agg, {"all_trials_completed": all(len(v) == a.trials for v in summary.values())})
     return 0
