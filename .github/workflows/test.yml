@@ -17,7 +17,8 @@ permissions:
   contents: read
 concurrency:
   group: tests-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull requests drop superseded runs; every push to a branch, main included, is tested to the end.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   fast:
     runs-on: ubuntu-24.04
