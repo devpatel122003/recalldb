@@ -313,6 +313,10 @@ def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) 
         )
         mb, ma = sum(b[k]["missed"] for k in common), sum(a[k]["missed"] for k in common)
         text += f"missed answers stayed at {ma}." if mb == ma else f"missed answers went from {mb} to {ma}."
+        text += (
+            " That threshold was fitted on the other splits, held included, so the held figures above"
+            " are not a held-out test of abstention."
+        )
     if sci:
         _, ss = load(sci)
         c = ss["configs"]
@@ -450,6 +454,17 @@ def blocks() -> dict[str, str]:
         )
     if d := latest("coldstart"):
         out["coldstart"] = coldstart_table(d)
+    if d := latest("answer-latency"):
+        m, sm = load(d)
+        rows = ["| Relevance check | p50 ms | p95 ms | Requests |", "|---|---|---|---|"]
+        for k, label in (("check_off", "off"), ("check_on", "on")):
+            v = sm[k]
+            rows.append(f"| {label} | {v['p50']:.1f} | {v['p95']:.1f} | {v['n']} |")
+        rows.append(
+            f"\n{m['data']['queries']} single-release questions, {m['settings']['reps']} shuffled rounds, caches "
+            f"cleared before each request. Revision `{m['revision'][:10]}`. Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+        )
+        out["answer-latency"] = "\n".join(rows)
     for n in ("scale-10000", "scale-100000"):
         if d := latest(n):
             out[n] = scale_table(d)

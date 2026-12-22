@@ -104,8 +104,16 @@ release of the document but not in the cited release, that release does not
 have the answer. On 22 fresh questions committed before the rule existed, answers
 to unanswerable questions fell from 9 of 10 to 4 of 10 with no new missed answer,
 and all 4 "wrong release" questions were refused. It costs one missed answer on
-the held split, where v1 says "acknowledgement" and v2 says "ack". Questions about
-something that exists nowhere in the corpus are still the weak part.
+the held split, where v1 says "acknowledgement" and v2 says "ack".
+
+For questions about something that exists nowhere in the corpus I added a
+cross-encoder check: the reranker reads question and passage together and the
+answer needs a score above a threshold fitted on the older splits. I wrote a
+21-question probe split and committed it before the code. On it, unanswerable
+questions answered went from 10 of 11 to 8 of 11, with one new missed answer, for
+about 13 ms per answer. That is a small gain and I report it as one: the model
+still rates "same subject" as relevant. The next thing to try is an entailment
+model, tested the same way on a new split.
 
 **4. You changed code after looking at held-out results. Isn't that leakage?**
 Yes, and it is disclosed. Defects found by reading held-out failures (title

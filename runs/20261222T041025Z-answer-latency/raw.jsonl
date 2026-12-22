@@ -1,0 +1,710 @@
+{"kind":"latency","setting":"check_on","rep":0,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":45.17633400064369,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"--legacy-ack","ms":21.897532000366482,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how long are acknowledged messages kept","ms":29.876677001084317,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"E4013","ms":23.794490000000224,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"pause a rebalance","ms":23.743791000015335,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how long does an upgrade of a 10 broker cluster take","ms":34.678144998906646,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"harbor dlq replay command","ms":27.62710699971649,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"when does compaction run","ms":22.59317599964561,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"dlq_max_deliveries","ms":34.652876000109245,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"which cipher encrypts data on disk","ms":25.470726999628823,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I delete a schema from the registry","ms":48.27469200063206,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"X-Harbor-Signature-256","ms":56.89610999979777,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I rotate the TLS certificate without a restart","ms":50.67346200121392,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"when is a write considered durable","ms":14.786383999307873,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"client connection timeout default","ms":41.94402699977218,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how many webhook endpoints can a tenant register","ms":48.4821779991762,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"incremental snapshot flag","ms":44.20157599997765,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":74.84163799927046,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how old must a segment be before it moves off the broker","ms":70.99971000025107,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"audit record retention","ms":38.605826999628334,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"which Linux distributions are supported","ms":14.430737001021043,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"tiered storage segment age","ms":41.278987999248784,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"what is the maximum key size for compacted topics","ms":38.51779400065425,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"change the disk key without restarting","ms":27.84693099965807,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I list which principals can read a topic","ms":34.107669000150054,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"pause a rebalance","ms":43.61253100069007,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"burst allowance","ms":31.797303001440014,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I reset a forgotten dashboard password","ms":18.70925499861187,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I take a backup of a node","ms":38.49493400048232,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"which port serves metrics","ms":44.981307999478304,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"can audit logs be exported to a SIEM","ms":65.94755900005111,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"can snapshots be uploaded to Google Cloud Storage","ms":37.78558099838847,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"burst allowance","ms":13.516626999262371,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"is there a Rust client","ms":16.580419998717844,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how many messages per second can one customer send","ms":45.718644998487434,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how many consumer groups can read one topic","ms":33.38484000050812,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"only copy what changed since the last snapshot","ms":35.34055700038152,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"HARBOR_RETRY_MAX default","ms":53.946844000165584,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how long can a consumer go silent before it is dropped","ms":29.724333000558545,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how many times does a producer try again after a temporary publish failure","ms":52.66233200018178,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"HARBOR_SCHEMA_MODE","ms":27.660099998684018,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"what does E4013 mean","ms":13.817830000334652,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"Java client","ms":25.03679999972519,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"after what age do segments go to object storage","ms":27.288815001156763,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"does Harbor support LDAP group sync","ms":71.64657300018007,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"when does compaction run","ms":43.99104900039674,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"does the registry refuse a schema that older consumers cannot read","ms":26.969373999236268,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"maximum number of messages in one acknowledgement batch","ms":16.86282599985134,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"which object storage providers are supported","ms":39.353428001049906,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"configure mutual TLS client certificates","ms":13.656332999744336,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"can I go back to the previous release after upgrading","ms":28.974808999919333,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"schema compatibility mode setting","ms":28.38683700065303,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"give a user write permission on a topic","ms":21.658506000676425,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I force clients to present their own certificates","ms":33.39729200160946,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"HARBOR_REPLICAS default","ms":48.291179999068845,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"is data in memory encrypted","ms":25.09558800011291,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how long does leader election take after a broker crash","ms":13.661868000781396,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"E4290 quota","ms":37.76706500138971,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"tiered segment read cache size","ms":13.478558001224883,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"can the disk key be stored in AWS KMS","ms":35.7440450006834,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how long does a login credential stay valid","ms":27.22770199943625,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"HARBOR_TIER_CACHE_GB","ms":59.94974700115563,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"--ttl service accounts","ms":41.732825000508456,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"which port serves metrics","ms":51.749242998994305,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"audit record signing key","ms":18.68399599879922,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how are partitions spread across racks","ms":52.90676599906874,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"upgrade the cluster without downtime","ms":46.77559599986125,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how do I restore a single topic from a snapshot","ms":44.62455999964732,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"default throttle for moving partitions to a new broker","ms":61.77559699972335,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"how can I resend messages that ended up in the failure queue","ms":46.86867199961853,"checked":true}
+{"kind":"latency","setting":"check_on","rep":0,"query":"prefix wildcard in topic access rules","ms":30.60868500142533,"checked":true}
+{"kind":"latency","setting":"check_off","rep":0,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":17.123793999417103,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"--legacy-ack","ms":11.143109000840923,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how long are acknowledged messages kept","ms":15.807761001269682,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"E4013","ms":10.396941999715636,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"pause a rebalance","ms":11.26768100039044,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how long does an upgrade of a 10 broker cluster take","ms":27.547408999453182,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"harbor dlq replay command","ms":32.65667800042138,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"when does compaction run","ms":20.136237999395235,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"dlq_max_deliveries","ms":20.086467999135493,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"which cipher encrypts data on disk","ms":18.766778001008788,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I delete a schema from the registry","ms":16.493752000315,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"X-Harbor-Signature-256","ms":26.168042000790592,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I rotate the TLS certificate without a restart","ms":22.684566998577793,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"when is a write considered durable","ms":13.148590000128024,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"client connection timeout default","ms":12.819311999919591,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how many webhook endpoints can a tenant register","ms":16.875516001164215,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"incremental snapshot flag","ms":12.232244000188075,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":28.761682000549627,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how old must a segment be before it moves off the broker","ms":18.57826499872317,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"audit record retention","ms":12.136568999267183,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"which Linux distributions are supported","ms":14.752529999896069,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"tiered storage segment age","ms":13.920572999268188,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"what is the maximum key size for compacted topics","ms":14.484866998827783,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"change the disk key without restarting","ms":11.303209999823594,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I list which principals can read a topic","ms":13.95141100147157,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"pause a rebalance","ms":10.929860000032932,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"burst allowance","ms":25.506186999336933,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I reset a forgotten dashboard password","ms":12.733487999867066,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I take a backup of a node","ms":12.739869998767972,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"which port serves metrics","ms":14.328322000437765,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"can audit logs be exported to a SIEM","ms":15.160344000832993,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"can snapshots be uploaded to Google Cloud Storage","ms":15.244010000969865,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"burst allowance","ms":10.708398000133457,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"is there a Rust client","ms":38.371814000129234,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how many messages per second can one customer send","ms":17.461086999901454,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how many consumer groups can read one topic","ms":19.203215000743512,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"only copy what changed since the last snapshot","ms":13.902618999054539,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"HARBOR_RETRY_MAX default","ms":32.26481700039585,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how long can a consumer go silent before it is dropped","ms":14.461951999692246,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how many times does a producer try again after a temporary publish failure","ms":20.498129999396042,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"HARBOR_SCHEMA_MODE","ms":25.35914899999625,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"what does E4013 mean","ms":22.188863998962916,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"Java client","ms":17.74369800114073,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"after what age do segments go to object storage","ms":9.910583999953815,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"does Harbor support LDAP group sync","ms":33.225942999706604,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"when does compaction run","ms":23.87684499990428,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"does the registry refuse a schema that older consumers cannot read","ms":51.69084000044677,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"maximum number of messages in one acknowledgement batch","ms":22.77161799975147,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"which object storage providers are supported","ms":48.16454200044973,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"configure mutual TLS client certificates","ms":20.21925199915131,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"can I go back to the previous release after upgrading","ms":20.823795000978862,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"schema compatibility mode setting","ms":12.589448000653647,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"give a user write permission on a topic","ms":29.251072999613825,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I force clients to present their own certificates","ms":28.9535709998745,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"HARBOR_REPLICAS default","ms":38.633371999821975,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"is data in memory encrypted","ms":21.14521699877514,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how long does leader election take after a broker crash","ms":19.447196998953586,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"E4290 quota","ms":10.331127999961609,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"tiered segment read cache size","ms":11.80028700036928,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"can the disk key be stored in AWS KMS","ms":33.61761099949945,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how long does a login credential stay valid","ms":21.168827999645146,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"HARBOR_TIER_CACHE_GB","ms":48.851473000468104,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"--ttl service accounts","ms":28.467973999795504,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"which port serves metrics","ms":16.538686999410857,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"audit record signing key","ms":13.188607001211494,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how are partitions spread across racks","ms":29.963475000840845,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"upgrade the cluster without downtime","ms":14.418804999877466,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how do I restore a single topic from a snapshot","ms":21.88474899958237,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"default throttle for moving partitions to a new broker","ms":19.789650999882724,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"how can I resend messages that ended up in the failure queue","ms":16.91791599841963,"checked":false}
+{"kind":"latency","setting":"check_off","rep":0,"query":"prefix wildcard in topic access rules","ms":13.062534999335185,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":15.923858001769986,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"--legacy-ack","ms":14.047626000319724,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how long are acknowledged messages kept","ms":20.93682599843305,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"E4013","ms":11.064721000366262,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"pause a rebalance","ms":11.29593199948431,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how long does an upgrade of a 10 broker cluster take","ms":26.989092999428976,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"harbor dlq replay command","ms":23.77305600020918,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"when does compaction run","ms":12.516202999904635,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"dlq_max_deliveries","ms":24.636766000185162,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"which cipher encrypts data on disk","ms":17.70449800096685,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I delete a schema from the registry","ms":26.353606999691692,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"X-Harbor-Signature-256","ms":38.51524200035783,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I rotate the TLS certificate without a restart","ms":28.24499499911326,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"when is a write considered durable","ms":15.092473999175127,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"client connection timeout default","ms":17.371519999869633,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how many webhook endpoints can a tenant register","ms":23.21039600064978,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"incremental snapshot flag","ms":21.081908998894505,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":38.53953900033957,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how old must a segment be before it moves off the broker","ms":22.02582200152392,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"audit record retention","ms":15.897091001534136,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"which Linux distributions are supported","ms":16.251229999397765,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"tiered storage segment age","ms":17.760439999619848,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"what is the maximum key size for compacted topics","ms":14.512679999825195,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"change the disk key without restarting","ms":28.987240000788006,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I list which principals can read a topic","ms":19.465018000119017,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"pause a rebalance","ms":14.18109099904541,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"burst allowance","ms":16.537282999706804,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I reset a forgotten dashboard password","ms":20.410588000231655,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I take a backup of a node","ms":14.514211999994586,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"which port serves metrics","ms":18.572130999018555,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"can audit logs be exported to a SIEM","ms":21.716600998843205,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"can snapshots be uploaded to Google Cloud Storage","ms":19.861946999299107,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"burst allowance","ms":11.301491998892743,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"is there a Rust client","ms":19.885662999513443,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how many messages per second can one customer send","ms":17.802190999645973,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how many consumer groups can read one topic","ms":22.22115800032043,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"only copy what changed since the last snapshot","ms":15.54099200075143,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"HARBOR_RETRY_MAX default","ms":26.723364000645233,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how long can a consumer go silent before it is dropped","ms":14.0251939992595,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how many times does a producer try again after a temporary publish failure","ms":15.362087999164942,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"HARBOR_SCHEMA_MODE","ms":30.27344499969331,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"what does E4013 mean","ms":16.775800000687013,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"Java client","ms":14.909302000887692,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"after what age do segments go to object storage","ms":14.679916999739362,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"does Harbor support LDAP group sync","ms":35.34584599947266,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"when does compaction run","ms":13.464711000779062,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"does the registry refuse a schema that older consumers cannot read","ms":13.49310899968259,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"maximum number of messages in one acknowledgement batch","ms":15.3702269999485,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"which object storage providers are supported","ms":19.905606999600423,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"configure mutual TLS client certificates","ms":12.697699999989709,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"can I go back to the previous release after upgrading","ms":11.1461420001433,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"schema compatibility mode setting","ms":9.943277000274975,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"give a user write permission on a topic","ms":20.544783999866922,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I force clients to present their own certificates","ms":34.453393000148935,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"HARBOR_REPLICAS default","ms":45.99238099945069,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"is data in memory encrypted","ms":17.141377000370994,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how long does leader election take after a broker crash","ms":15.551000999039388,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"E4290 quota","ms":34.184750000349595,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"tiered segment read cache size","ms":13.825799000187544,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"can the disk key be stored in AWS KMS","ms":18.64732899957744,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how long does a login credential stay valid","ms":43.01483099879988,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"HARBOR_TIER_CACHE_GB","ms":26.64046499921824,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"--ttl service accounts","ms":19.232874999943306,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"which port serves metrics","ms":17.419167001207825,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"audit record signing key","ms":10.903695998422336,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how are partitions spread across racks","ms":19.21261800089269,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"upgrade the cluster without downtime","ms":14.099940000960487,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how do I restore a single topic from a snapshot","ms":20.819765999476658,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"default throttle for moving partitions to a new broker","ms":28.20065100058855,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"how can I resend messages that ended up in the failure queue","ms":18.10646499870927,"checked":false}
+{"kind":"latency","setting":"check_off","rep":1,"query":"prefix wildcard in topic access rules","ms":12.940333999722498,"checked":false}
+{"kind":"latency","setting":"check_on","rep":1,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":65.5329340006574,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"--legacy-ack","ms":33.11111400034861,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how long are acknowledged messages kept","ms":76.62602999880619,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"E4013","ms":26.280407999365707,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"pause a rebalance","ms":22.341735999361845,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how long does an upgrade of a 10 broker cluster take","ms":31.9068460012204,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"harbor dlq replay command","ms":27.68318000016734,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"when does compaction run","ms":28.11816499888664,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"dlq_max_deliveries","ms":29.172422999181435,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"which cipher encrypts data on disk","ms":27.62900600100693,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I delete a schema from the registry","ms":39.15708500062465,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"X-Harbor-Signature-256","ms":47.747418999279034,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I rotate the TLS certificate without a restart","ms":53.03428299885127,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"when is a write considered durable","ms":14.002833999256836,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"client connection timeout default","ms":40.02231300000858,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how many webhook endpoints can a tenant register","ms":65.31966900001862,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"incremental snapshot flag","ms":59.30762100069842,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":106.66461600158073,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how old must a segment be before it moves off the broker","ms":52.923238999937894,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"audit record retention","ms":31.563463000566117,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"which Linux distributions are supported","ms":14.581559998987359,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"tiered storage segment age","ms":49.694326999087934,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"what is the maximum key size for compacted topics","ms":39.100993000829476,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"change the disk key without restarting","ms":25.001280999276787,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I list which principals can read a topic","ms":42.60798200084537,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"pause a rebalance","ms":39.15322700049728,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"burst allowance","ms":38.07886799950211,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I reset a forgotten dashboard password","ms":12.316995998844504,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I take a backup of a node","ms":37.88099800112832,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"which port serves metrics","ms":39.94613400027447,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"can audit logs be exported to a SIEM","ms":45.03952599952754,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"can snapshots be uploaded to Google Cloud Storage","ms":36.0729120002361,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"burst allowance","ms":13.969563999125967,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"is there a Rust client","ms":15.357423999375897,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how many messages per second can one customer send","ms":51.03121499996632,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how many consumer groups can read one topic","ms":31.79386500050896,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"only copy what changed since the last snapshot","ms":35.08200400028727,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"HARBOR_RETRY_MAX default","ms":51.477327000611695,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how long can a consumer go silent before it is dropped","ms":26.039910000690725,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how many times does a producer try again after a temporary publish failure","ms":31.30901199983782,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"HARBOR_SCHEMA_MODE","ms":24.804840999422595,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"what does E4013 mean","ms":12.951169999723788,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"Java client","ms":7.959153999763657,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"after what age do segments go to object storage","ms":17.39929700124776,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"does Harbor support LDAP group sync","ms":50.00372399990738,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"when does compaction run","ms":22.641543999270652,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"does the registry refuse a schema that older consumers cannot read","ms":24.698236000403995,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"maximum number of messages in one acknowledgement batch","ms":14.963433000957593,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"which object storage providers are supported","ms":38.12882400052331,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"configure mutual TLS client certificates","ms":15.9368419990642,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"can I go back to the previous release after upgrading","ms":40.20185700028378,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"schema compatibility mode setting","ms":29.57737999895471,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"give a user write permission on a topic","ms":32.70513399911579,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I force clients to present their own certificates","ms":27.190593000341323,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"HARBOR_REPLICAS default","ms":57.47645500014187,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"is data in memory encrypted","ms":27.722831000573933,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how long does leader election take after a broker crash","ms":13.04413000070781,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"E4290 quota","ms":34.98838499945123,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"tiered segment read cache size","ms":14.18494199970155,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"can the disk key be stored in AWS KMS","ms":31.538031000309275,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how long does a login credential stay valid","ms":26.012218000687426,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"HARBOR_TIER_CACHE_GB","ms":46.322782000061125,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"--ttl service accounts","ms":43.34287699930428,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"which port serves metrics","ms":39.523041999927955,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"audit record signing key","ms":10.67031499951554,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how are partitions spread across racks","ms":44.640088999585714,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"upgrade the cluster without downtime","ms":32.47863800061168,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how do I restore a single topic from a snapshot","ms":50.160454000433674,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"default throttle for moving partitions to a new broker","ms":54.55819900089409,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"how can I resend messages that ended up in the failure queue","ms":27.20160900025803,"checked":true}
+{"kind":"latency","setting":"check_on","rep":1,"query":"prefix wildcard in topic access rules","ms":21.321212998373085,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":46.165272000507684,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"--legacy-ack","ms":19.1928120002558,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how long are acknowledged messages kept","ms":29.456243999447906,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"E4013","ms":18.15509299922269,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"pause a rebalance","ms":15.583058999254717,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how long does an upgrade of a 10 broker cluster take","ms":27.34669799974654,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"harbor dlq replay command","ms":19.60481900096056,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"when does compaction run","ms":18.470397000783123,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"dlq_max_deliveries","ms":25.583526001355494,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"which cipher encrypts data on disk","ms":24.06196700030705,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I delete a schema from the registry","ms":28.396646999681252,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"X-Harbor-Signature-256","ms":54.85351199968136,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I rotate the TLS certificate without a restart","ms":42.33513299914193,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"when is a write considered durable","ms":10.301128000719473,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"client connection timeout default","ms":29.031521000433713,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how many webhook endpoints can a tenant register","ms":36.92378999949142,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"incremental snapshot flag","ms":33.107510000263574,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":55.72093800037692,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how old must a segment be before it moves off the broker","ms":43.37503100032336,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"audit record retention","ms":25.516241999866907,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"which Linux distributions are supported","ms":12.15376300024218,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"tiered storage segment age","ms":34.390503000395256,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"what is the maximum key size for compacted topics","ms":29.430562999550602,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"change the disk key without restarting","ms":22.87852900008147,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I list which principals can read a topic","ms":28.71248200062837,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"pause a rebalance","ms":27.599434999501682,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"burst allowance","ms":27.292290000332287,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I reset a forgotten dashboard password","ms":11.066022001614328,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I take a backup of a node","ms":25.839081999947666,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"which port serves metrics","ms":27.78206399852934,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"can audit logs be exported to a SIEM","ms":48.476936000952264,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"can snapshots be uploaded to Google Cloud Storage","ms":38.69149199999811,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"burst allowance","ms":10.144957001102739,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"is there a Rust client","ms":14.482955999483238,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how many messages per second can one customer send","ms":28.87303100033023,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how many consumer groups can read one topic","ms":44.0277010002319,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"only copy what changed since the last snapshot","ms":47.65931400106638,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"HARBOR_RETRY_MAX default","ms":46.77824400096142,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how long can a consumer go silent before it is dropped","ms":26.925435000521247,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how many times does a producer try again after a temporary publish failure","ms":27.903483000045526,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"HARBOR_SCHEMA_MODE","ms":20.921919000102207,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"what does E4013 mean","ms":21.985860999848228,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"Java client","ms":11.195340000995202,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"after what age do segments go to object storage","ms":23.15279699905659,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"does Harbor support LDAP group sync","ms":48.80145700008143,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"when does compaction run","ms":34.76659599982668,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"does the registry refuse a schema that older consumers cannot read","ms":19.99730500028818,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"maximum number of messages in one acknowledgement batch","ms":25.376036999659846,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"which object storage providers are supported","ms":41.89003600004071,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"configure mutual TLS client certificates","ms":27.895098999579204,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"can I go back to the previous release after upgrading","ms":25.968886000555358,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"schema compatibility mode setting","ms":35.52884000055201,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"give a user write permission on a topic","ms":30.720755999936955,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I force clients to present their own certificates","ms":27.63656899878697,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"HARBOR_REPLICAS default","ms":59.618737001073896,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"is data in memory encrypted","ms":29.014754998570425,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how long does leader election take after a broker crash","ms":13.172286000553868,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"E4290 quota","ms":57.758564998948714,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"tiered segment read cache size","ms":14.111147000221536,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"can the disk key be stored in AWS KMS","ms":37.525663999986136,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how long does a login credential stay valid","ms":27.827629999592318,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"HARBOR_TIER_CACHE_GB","ms":37.14720999960264,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"--ttl service accounts","ms":26.29629799957911,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"which port serves metrics","ms":31.315508000261616,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"audit record signing key","ms":9.672193000369589,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how are partitions spread across racks","ms":26.827218000107678,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"upgrade the cluster without downtime","ms":20.864983000137727,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how do I restore a single topic from a snapshot","ms":27.967444999376312,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"default throttle for moving partitions to a new broker","ms":28.932707999047125,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"how can I resend messages that ended up in the failure queue","ms":35.640472000523005,"checked":true}
+{"kind":"latency","setting":"check_on","rep":2,"query":"prefix wildcard in topic access rules","ms":18.7675750003109,"checked":true}
+{"kind":"latency","setting":"check_off","rep":2,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":12.615685998753179,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"--legacy-ack","ms":8.465131000775727,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how long are acknowledged messages kept","ms":17.17603299948678,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"E4013","ms":9.95682000029774,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"pause a rebalance","ms":8.42873200053873,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how long does an upgrade of a 10 broker cluster take","ms":22.208984999451786,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"harbor dlq replay command","ms":26.220370000373805,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"when does compaction run","ms":11.53081400116207,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"dlq_max_deliveries","ms":10.892244999922696,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"which cipher encrypts data on disk","ms":12.120727998990333,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I delete a schema from the registry","ms":20.720508000522386,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"X-Harbor-Signature-256","ms":23.560144998555188,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I rotate the TLS certificate without a restart","ms":17.784046000087983,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"when is a write considered durable","ms":12.13620499947865,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"client connection timeout default","ms":10.673812999812071,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how many webhook endpoints can a tenant register","ms":15.675259999625268,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"incremental snapshot flag","ms":10.583167999357102,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":29.738110999460332,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how old must a segment be before it moves off the broker","ms":17.29890399838041,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"audit record retention","ms":11.480713999844738,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"which Linux distributions are supported","ms":13.006291999772657,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"tiered storage segment age","ms":13.576045999798225,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"what is the maximum key size for compacted topics","ms":16.55584699983592,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"change the disk key without restarting","ms":10.1919930002623,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I list which principals can read a topic","ms":21.79762100058724,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"pause a rebalance","ms":9.866509999483242,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"burst allowance","ms":13.120583000272745,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I reset a forgotten dashboard password","ms":15.271444000973133,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I take a backup of a node","ms":12.170870999398176,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"which port serves metrics","ms":13.788016998660169,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"can audit logs be exported to a SIEM","ms":14.715373999933945,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"can snapshots be uploaded to Google Cloud Storage","ms":15.559203000520938,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"burst allowance","ms":9.523094000542187,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"is there a Rust client","ms":12.796692999472725,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how many messages per second can one customer send","ms":15.016416000435129,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how many consumer groups can read one topic","ms":13.444164000247838,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"only copy what changed since the last snapshot","ms":12.18356899880746,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"HARBOR_RETRY_MAX default","ms":42.52893100056099,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how long can a consumer go silent before it is dropped","ms":14.068544000110705,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how many times does a producer try again after a temporary publish failure","ms":18.420771000819514,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"HARBOR_SCHEMA_MODE","ms":25.29890699952375,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"what does E4013 mean","ms":12.242040000273846,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"Java client","ms":9.998534000260406,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"after what age do segments go to object storage","ms":13.613897999675828,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"does Harbor support LDAP group sync","ms":27.411203000156092,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"when does compaction run","ms":10.524128998440574,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"does the registry refuse a schema that older consumers cannot read","ms":11.090224001236493,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"maximum number of messages in one acknowledgement batch","ms":17.120865000833874,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"which object storage providers are supported","ms":12.697779000518494,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"configure mutual TLS client certificates","ms":13.731303999520605,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"can I go back to the previous release after upgrading","ms":10.805831998368376,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"schema compatibility mode setting","ms":11.588010000195936,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"give a user write permission on a topic","ms":16.662840998833417,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I force clients to present their own certificates","ms":12.81856199966569,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"HARBOR_REPLICAS default","ms":19.766940000408795,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"is data in memory encrypted","ms":11.388802000510623,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how long does leader election take after a broker crash","ms":16.37059200038493,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"E4290 quota","ms":8.692050998433842,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"tiered segment read cache size","ms":12.932900001032976,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"can the disk key be stored in AWS KMS","ms":11.500812999656773,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how long does a login credential stay valid","ms":9.43227799871238,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"HARBOR_TIER_CACHE_GB","ms":25.99663099863392,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"--ttl service accounts","ms":9.766459001184558,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"which port serves metrics","ms":12.858436999522382,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"audit record signing key","ms":8.600453000326524,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how are partitions spread across racks","ms":18.6136729989812,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"upgrade the cluster without downtime","ms":10.090427000250202,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how do I restore a single topic from a snapshot","ms":19.11544100039464,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"default throttle for moving partitions to a new broker","ms":17.38631899934262,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"how can I resend messages that ended up in the failure queue","ms":18.725642999925185,"checked":false}
+{"kind":"latency","setting":"check_off","rep":2,"query":"prefix wildcard in topic access rules","ms":16.097040999738965,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":21.523587998672156,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"--legacy-ack","ms":40.757557999313576,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how long are acknowledged messages kept","ms":28.438602001187974,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"E4013","ms":24.21758799937379,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"pause a rebalance","ms":15.90999399923021,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how long does an upgrade of a 10 broker cluster take","ms":34.4171289998485,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"harbor dlq replay command","ms":41.612316001192085,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"when does compaction run","ms":15.970610000294982,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"dlq_max_deliveries","ms":17.303652999544283,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"which cipher encrypts data on disk","ms":9.498086999883526,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I delete a schema from the registry","ms":14.218337000784231,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"X-Harbor-Signature-256","ms":21.806205000757473,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I rotate the TLS certificate without a restart","ms":17.935646001205896,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"when is a write considered durable","ms":13.893825000195648,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"client connection timeout default","ms":12.848664999182802,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how many webhook endpoints can a tenant register","ms":19.48298299976159,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"incremental snapshot flag","ms":13.224371999967843,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":29.807525999785867,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how old must a segment be before it moves off the broker","ms":15.697945000283653,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"audit record retention","ms":9.806977001062478,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"which Linux distributions are supported","ms":15.518407999479678,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"tiered storage segment age","ms":26.910979999229312,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"what is the maximum key size for compacted topics","ms":13.2238550013426,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"change the disk key without restarting","ms":15.62122600080329,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I list which principals can read a topic","ms":11.7090690000623,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"pause a rebalance","ms":9.970301998691866,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"burst allowance","ms":11.417517000154476,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I reset a forgotten dashboard password","ms":11.914995000552153,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I take a backup of a node","ms":12.510050999480882,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"which port serves metrics","ms":14.609666999604087,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"can audit logs be exported to a SIEM","ms":15.67183500083047,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"can snapshots be uploaded to Google Cloud Storage","ms":16.01565499913704,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"burst allowance","ms":12.438230000043404,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"is there a Rust client","ms":11.632882000412792,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how many messages per second can one customer send","ms":19.98535799975798,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how many consumer groups can read one topic","ms":17.81932300036715,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"only copy what changed since the last snapshot","ms":13.347009999051807,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"HARBOR_RETRY_MAX default","ms":29.121573999873362,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how long can a consumer go silent before it is dropped","ms":11.115330000393442,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how many times does a producer try again after a temporary publish failure","ms":15.616206999766291,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"HARBOR_SCHEMA_MODE","ms":22.926573001313955,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"what does E4013 mean","ms":9.094338000068092,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"Java client","ms":8.51367500035849,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"after what age do segments go to object storage","ms":7.468090998372645,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"does Harbor support LDAP group sync","ms":25.798507000217796,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"when does compaction run","ms":11.45362799979921,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"does the registry refuse a schema that older consumers cannot read","ms":17.368612001519068,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"maximum number of messages in one acknowledgement batch","ms":25.278266999521293,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"which object storage providers are supported","ms":21.81982600086485,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"configure mutual TLS client certificates","ms":20.246940999641083,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"can I go back to the previous release after upgrading","ms":16.069781999249244,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"schema compatibility mode setting","ms":9.574997000527219,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"give a user write permission on a topic","ms":17.015620000165654,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I force clients to present their own certificates","ms":16.80411999950593,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"HARBOR_REPLICAS default","ms":23.23827899999742,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"is data in memory encrypted","ms":13.032808999923873,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how long does leader election take after a broker crash","ms":10.455708999870694,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"E4290 quota","ms":7.714669998676982,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"tiered segment read cache size","ms":9.013652999783517,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"can the disk key be stored in AWS KMS","ms":16.39976799924625,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how long does a login credential stay valid","ms":9.358950001114863,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"HARBOR_TIER_CACHE_GB","ms":23.737307001283625,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"--ttl service accounts","ms":13.762952999968547,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"which port serves metrics","ms":19.212633998904494,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"audit record signing key","ms":11.464355999123654,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how are partitions spread across racks","ms":15.42492100088566,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"upgrade the cluster without downtime","ms":13.668637000591843,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how do I restore a single topic from a snapshot","ms":14.268032000472886,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"default throttle for moving partitions to a new broker","ms":20.831320998695446,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"how can I resend messages that ended up in the failure queue","ms":18.312462001631502,"checked":false}
+{"kind":"latency","setting":"check_off","rep":3,"query":"prefix wildcard in topic access rules","ms":9.140461999777472,"checked":false}
+{"kind":"latency","setting":"check_on","rep":3,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":51.19974500121316,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"--legacy-ack","ms":29.37785799986159,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how long are acknowledged messages kept","ms":32.23853500094265,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"E4013","ms":17.96669900068082,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"pause a rebalance","ms":17.252381001526373,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how long does an upgrade of a 10 broker cluster take","ms":23.77593699930003,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"harbor dlq replay command","ms":18.442589998812764,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"when does compaction run","ms":17.287375001615146,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"dlq_max_deliveries","ms":22.13165799912531,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"which cipher encrypts data on disk","ms":17.8006859987363,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I delete a schema from the registry","ms":26.015628000095603,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"X-Harbor-Signature-256","ms":36.821783000050345,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I rotate the TLS certificate without a restart","ms":31.107515998883173,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"when is a write considered durable","ms":8.691294999152888,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"client connection timeout default","ms":26.684575001127087,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how many webhook endpoints can a tenant register","ms":43.77542300062487,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"incremental snapshot flag","ms":37.371942000390845,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":53.57497200020589,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how old must a segment be before it moves off the broker","ms":34.95208200001798,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"audit record retention","ms":35.46241100048064,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"which Linux distributions are supported","ms":18.891431998781627,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"tiered storage segment age","ms":26.54462999998941,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"what is the maximum key size for compacted topics","ms":39.88781799853314,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"change the disk key without restarting","ms":18.550980999862077,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I list which principals can read a topic","ms":26.23197600041749,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"pause a rebalance","ms":29.853268999431748,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"burst allowance","ms":21.82205799908843,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I reset a forgotten dashboard password","ms":14.35029100139218,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I take a backup of a node","ms":34.28174399959971,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"which port serves metrics","ms":26.82276199993794,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"can audit logs be exported to a SIEM","ms":35.59776300062367,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"can snapshots be uploaded to Google Cloud Storage","ms":50.167983999926946,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"burst allowance","ms":11.690729001202271,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"is there a Rust client","ms":15.557102999082417,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how many messages per second can one customer send","ms":46.86734599999909,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how many consumer groups can read one topic","ms":29.629364998982055,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"only copy what changed since the last snapshot","ms":27.361387999917497,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"HARBOR_RETRY_MAX default","ms":40.073897998809116,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how long can a consumer go silent before it is dropped","ms":20.404605000294396,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how many times does a producer try again after a temporary publish failure","ms":26.722227999925963,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"HARBOR_SCHEMA_MODE","ms":22.725328999513295,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"what does E4013 mean","ms":14.469674999418203,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"Java client","ms":9.857895000095596,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"after what age do segments go to object storage","ms":15.160529999775463,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"does Harbor support LDAP group sync","ms":44.890539998959866,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"when does compaction run","ms":16.529340000488446,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"does the registry refuse a schema that older consumers cannot read","ms":17.705578000459354,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"maximum number of messages in one acknowledgement batch","ms":15.791252999406424,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"which object storage providers are supported","ms":59.42327299999306,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"configure mutual TLS client certificates","ms":28.15736499906052,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"can I go back to the previous release after upgrading","ms":21.211410999967484,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"schema compatibility mode setting","ms":27.113445999930263,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"give a user write permission on a topic","ms":20.38130500113766,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I force clients to present their own certificates","ms":23.259966001205612,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"HARBOR_REPLICAS default","ms":44.05257200050983,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"is data in memory encrypted","ms":21.0675070011348,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how long does leader election take after a broker crash","ms":13.897496999561554,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"E4290 quota","ms":35.29367200098932,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"tiered segment read cache size","ms":16.59301499967114,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"can the disk key be stored in AWS KMS","ms":23.52078800140589,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how long does a login credential stay valid","ms":19.56962500116788,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"HARBOR_TIER_CACHE_GB","ms":42.629507999663474,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"--ttl service accounts","ms":35.565246998885414,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"which port serves metrics","ms":35.656107000249904,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"audit record signing key","ms":11.063867001212202,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how are partitions spread across racks","ms":28.170618999865837,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"upgrade the cluster without downtime","ms":19.460774999970454,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how do I restore a single topic from a snapshot","ms":37.384844001280726,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"default throttle for moving partitions to a new broker","ms":31.03368299889553,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"how can I resend messages that ended up in the failure queue","ms":23.80428000105894,"checked":true}
+{"kind":"latency","setting":"check_on","rep":3,"query":"prefix wildcard in topic access rules","ms":17.004707000523922,"checked":true}
+{"kind":"latency","setting":"check_off","rep":4,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":12.889622001239331,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"--legacy-ack","ms":8.069890000115265,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how long are acknowledged messages kept","ms":11.37321300120675,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"E4013","ms":7.803020000210381,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"pause a rebalance","ms":14.391028000318329,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how long does an upgrade of a 10 broker cluster take","ms":17.811162000725744,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"harbor dlq replay command","ms":21.57553100005316,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"when does compaction run","ms":9.172795000267797,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"dlq_max_deliveries","ms":14.578895001250203,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"which cipher encrypts data on disk","ms":9.339309001006768,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I delete a schema from the registry","ms":16.732521000449196,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"X-Harbor-Signature-256","ms":19.304711000586394,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I rotate the TLS certificate without a restart","ms":16.42517100117402,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"when is a write considered durable","ms":7.964378999531618,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"client connection timeout default","ms":11.771112000133144,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how many webhook endpoints can a tenant register","ms":16.404803998739226,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"incremental snapshot flag","ms":14.853444001346361,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":26.01263899850892,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how old must a segment be before it moves off the broker","ms":14.268846000049962,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"audit record retention","ms":9.399992999533424,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"which Linux distributions are supported","ms":12.042256001222995,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"tiered storage segment age","ms":11.949039000683115,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"what is the maximum key size for compacted topics","ms":12.43480700031796,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"change the disk key without restarting","ms":8.61526999869966,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I list which principals can read a topic","ms":12.024187000861275,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"pause a rebalance","ms":8.851913000398781,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"burst allowance","ms":11.206286999367876,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I reset a forgotten dashboard password","ms":10.57774699984293,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I take a backup of a node","ms":9.78639000095427,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"which port serves metrics","ms":14.617709999583894,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"can audit logs be exported to a SIEM","ms":22.513235000587883,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"can snapshots be uploaded to Google Cloud Storage","ms":32.446576000438654,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"burst allowance","ms":8.797292999588535,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"is there a Rust client","ms":11.454646999482065,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how many messages per second can one customer send","ms":13.067535999653046,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how many consumer groups can read one topic","ms":11.45902399912302,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"only copy what changed since the last snapshot","ms":11.830186000224785,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"HARBOR_RETRY_MAX default","ms":24.15912899959949,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how long can a consumer go silent before it is dropped","ms":11.481149998871842,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how many times does a producer try again after a temporary publish failure","ms":15.356361000158358,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"HARBOR_SCHEMA_MODE","ms":25.161045999993803,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"what does E4013 mean","ms":11.934197000300628,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"Java client","ms":10.569713998847874,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"after what age do segments go to object storage","ms":13.227068999185576,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"does Harbor support LDAP group sync","ms":28.37332500166667,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"when does compaction run","ms":14.863286000036169,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"does the registry refuse a schema that older consumers cannot read","ms":12.38941300107399,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"maximum number of messages in one acknowledgement batch","ms":14.754477999304072,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"which object storage providers are supported","ms":13.61583099969721,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"configure mutual TLS client certificates","ms":9.982497000237345,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"can I go back to the previous release after upgrading","ms":13.718455000343965,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"schema compatibility mode setting","ms":8.789805000560591,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"give a user write permission on a topic","ms":9.24443700023403,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I force clients to present their own certificates","ms":11.6398609989119,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"HARBOR_REPLICAS default","ms":19.639022999399458,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"is data in memory encrypted","ms":11.040946999855805,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how long does leader election take after a broker crash","ms":10.385075000158395,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"E4290 quota","ms":11.096873999122181,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"tiered segment read cache size","ms":11.867404000440729,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"can the disk key be stored in AWS KMS","ms":11.118458000055398,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how long does a login credential stay valid","ms":10.736613001427031,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"HARBOR_TIER_CACHE_GB","ms":26.497543000004953,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"--ttl service accounts","ms":20.671726999353268,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"which port serves metrics","ms":13.651428998855408,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"audit record signing key","ms":8.044017999054631,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how are partitions spread across racks","ms":12.97410200095328,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"upgrade the cluster without downtime","ms":8.998344999781693,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how do I restore a single topic from a snapshot","ms":21.338037999157677,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"default throttle for moving partitions to a new broker","ms":15.121578000616864,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"how can I resend messages that ended up in the failure queue","ms":14.86856400151737,"checked":false}
+{"kind":"latency","setting":"check_off","rep":4,"query":"prefix wildcard in topic access rules","ms":8.894570999473217,"checked":false}
+{"kind":"latency","setting":"check_on","rep":4,"query":"where do operators upgrading from 0.9 find the metrics copy","ms":30.240097999922,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"--legacy-ack","ms":18.42912299980526,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how long are acknowledged messages kept","ms":42.53708299984282,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"E4013","ms":22.364213000400923,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"pause a rebalance","ms":14.783792999878642,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how long does an upgrade of a 10 broker cluster take","ms":29.08481900158222,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"harbor dlq replay command","ms":22.770724001020426,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"when does compaction run","ms":17.495031001089956,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"dlq_max_deliveries","ms":19.983378999313572,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"which cipher encrypts data on disk","ms":16.749090000303113,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I delete a schema from the registry","ms":31.47634000015387,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"X-Harbor-Signature-256","ms":51.56550799983961,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I rotate the TLS certificate without a restart","ms":35.16232699985267,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"when is a write considered durable","ms":11.385015999621828,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"client connection timeout default","ms":33.32686300018395,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how many webhook endpoints can a tenant register","ms":30.2266859998781,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"incremental snapshot flag","ms":25.722460999531904,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"HARBOR_GROUP_SESSION_TIMEOUT default","ms":41.31228400001419,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how old must a segment be before it moves off the broker","ms":29.898634000346647,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"audit record retention","ms":19.408916999964276,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"which Linux distributions are supported","ms":14.794568000070285,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"tiered storage segment age","ms":31.007053999928758,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"what is the maximum key size for compacted topics","ms":26.709949001087807,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"change the disk key without restarting","ms":19.939503999921726,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I list which principals can read a topic","ms":30.14182000151777,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"pause a rebalance","ms":25.8198129995435,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"burst allowance","ms":20.978595000997302,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I reset a forgotten dashboard password","ms":23.99781200074358,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I take a backup of a node","ms":25.592568999854848,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"which port serves metrics","ms":26.384531000076095,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"can audit logs be exported to a SIEM","ms":40.296388000570005,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"can snapshots be uploaded to Google Cloud Storage","ms":28.38148299997556,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"burst allowance","ms":8.78022400138434,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"is there a Rust client","ms":9.444023999094497,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how many messages per second can one customer send","ms":39.03868499946839,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how many consumer groups can read one topic","ms":31.301679999160115,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"only copy what changed since the last snapshot","ms":24.63558700037538,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"HARBOR_RETRY_MAX default","ms":42.01777900016168,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how long can a consumer go silent before it is dropped","ms":26.63857600055053,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how many times does a producer try again after a temporary publish failure","ms":45.85271299947635,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"HARBOR_SCHEMA_MODE","ms":24.44758300043759,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"what does E4013 mean","ms":13.022105000345618,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"Java client","ms":7.597608000651235,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"after what age do segments go to object storage","ms":13.906739000958623,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"does Harbor support LDAP group sync","ms":41.475504000118235,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"when does compaction run","ms":20.186051000564476,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"does the registry refuse a schema that older consumers cannot read","ms":29.388906001258874,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"maximum number of messages in one acknowledgement batch","ms":15.866670000832528,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"which object storage providers are supported","ms":28.263354000955587,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"configure mutual TLS client certificates","ms":10.937171000477974,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"can I go back to the previous release after upgrading","ms":22.124642000562744,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"schema compatibility mode setting","ms":22.84201300062705,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"give a user write permission on a topic","ms":17.82510100019863,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I force clients to present their own certificates","ms":21.186441999816452,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"HARBOR_REPLICAS default","ms":34.67498999998497,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"is data in memory encrypted","ms":20.639747999666724,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how long does leader election take after a broker crash","ms":12.189660999865737,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"E4290 quota","ms":22.58744599930651,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"tiered segment read cache size","ms":10.998010000548675,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"can the disk key be stored in AWS KMS","ms":41.514362001180416,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how long does a login credential stay valid","ms":19.242985999881057,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"HARBOR_TIER_CACHE_GB","ms":40.940918001069804,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"--ttl service accounts","ms":35.53814999941096,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"which port serves metrics","ms":25.45053399990138,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"audit record signing key","ms":11.357216999385855,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how are partitions spread across racks","ms":35.95302599933348,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"upgrade the cluster without downtime","ms":32.133984999745735,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how do I restore a single topic from a snapshot","ms":40.76748999978008,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"default throttle for moving partitions to a new broker","ms":32.80950599946664,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"how can I resend messages that ended up in the failure queue","ms":30.19440800017037,"checked":true}
+{"kind":"latency","setting":"check_on","rep":4,"query":"prefix wildcard in topic access rules","ms":32.47794000162685,"checked":true}

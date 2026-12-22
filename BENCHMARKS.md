@@ -6,7 +6,7 @@ holds `manifest.json` (revision, dirty state, data digest, seed, hardware,
 dependency versions, exact command, warmup, repetitions, units), compact
 `raw.jsonl` and `summary.json`. Nothing in these tables was typed by hand.
 
-**Read this first.** The two authored sets are small (20 and 36 documents) and
+**Read this first.** The two authored sets are small (20 and 46 documents) and
 were written to stress version handling. They do not establish general
 retrieval quality. SciFact is the only public benchmark here. The hash test
 encoder is never used for any number on this page.
@@ -65,13 +65,14 @@ connection per thread instead of connecting per query.
 
 ## 2. Version-aware held-out set
 
-`fixtures/versioned/` holds 36 documents (18 families of a fictional broker, two
-or three releases each) and `evaluation/versioned_queries.json` 57 questions:
+`fixtures/versioned/` holds 46 documents (23 families of a fictional broker, two
+or three releases each) and `evaluation/versioned_queries.json` 78 questions:
 exact identifiers, paraphrases, single-release facts, two-release comparisons,
 questions about a feature that does not exist in the requested release
 ("wrong"), and questions with no answer anywhere ("none"). Split by document
 family: 4 families (12 questions) for tuning, 8 families (23 questions) held
-out, and 6 "fresh" families (22 questions) added later; see "Abstention" below.
+out, 6 "fresh" families (22 questions) and 5 "probe" families (21 questions)
+added later; see "Abstention" below.
 Relevance is a judged quoted span, so judgments hold for both chunkers.
 
 Columns: Recall and nDCG over answerable questions. *Missed answers* =
@@ -83,36 +84,18 @@ covers a judged span and resolves to identical stored text.
 <!-- results:versioned -->
 | Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| text/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.4 | 2.9 |
-| text+rerank/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 2.3 | 16.3 |
-| text/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.6 | 3.3 |
-| text+rerank/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 3.2 | 20.5 |
-| bm25/heading | 1.000 | 1.000 | 0.965 | 0.974 | 15/19 | 0/23 | 4/4 | 0.2 | 0.6 |
-| bm25+expand/heading | 1.000 | 1.000 | 1.000 | 1.000 | 15/19 | 0/23 | 4/4 | 0.4 | 0.8 |
-| bm25+rerank/heading | 1.000 | 1.000 | 0.886 | 0.929 | 15/19 | 0/23 | 4/4 | 17.6 | 39.1 |
-| bm25+rerank+expand/heading | 1.000 | 1.000 | 0.912 | 0.945 | 15/19 | 0/23 | 4/4 | 23.7 | 42.6 |
-| bm25/window | 1.000 | 1.000 | 0.899 | 0.931 | 15/19 | 0/23 | 4/4 | 0.2 | 0.6 |
-| bm25+expand/window | 0.947 | 1.000 | 0.895 | 0.927 | 15/19 | 0/23 | 4/4 | 0.4 | 0.8 |
-| bm25+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 15/19 | 0/23 | 4/4 | 35.6 | 68.0 |
-| bm25+rerank+expand/window | 1.000 | 1.000 | 0.934 | 0.958 | 15/19 | 0/23 | 4/4 | 47.4 | 71.3 |
-| semantic/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 2/23 | 18/18 | 5.6 | 7.9 |
-| semantic+rerank/heading | 1.000 | 1.000 | 0.877 | 0.923 | 1/19 | 2/23 | 18/18 | 42.7 | 52.2 |
-| semantic/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 1/23 | 16/16 | 5.7 | 8.1 |
-| semantic+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 70.0 | 80.6 |
-| hybrid/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 2/23 | 18/18 | 7.6 | 18.4 |
-| hybrid+rerank/heading | 1.000 | 1.000 | 0.877 | 0.923 | 1/19 | 2/23 | 18/18 | 45.9 | 59.0 |
-| hybrid/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 1/23 | 16/16 | 8.1 | 17.1 |
-| hybrid+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 71.5 | 87.8 |
-| hybrid_bm25/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 2/23 | 18/18 | 6.2 | 8.6 |
-| hybrid_bm25+expand/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 2/23 | 18/18 | 5.6 | 6.8 |
-| hybrid_bm25+rerank/heading | 1.000 | 1.000 | 0.886 | 0.929 | 1/19 | 2/23 | 18/18 | 43.7 | 51.2 |
-| hybrid_bm25+rerank+expand/heading | 1.000 | 1.000 | 0.886 | 0.929 | 1/19 | 2/23 | 18/18 | 42.6 | 53.2 |
-| hybrid_bm25/window | 0.974 | 1.000 | 0.947 | 0.963 | 3/19 | 1/23 | 16/16 | 5.7 | 7.0 |
-| hybrid_bm25+expand/window | 0.974 | 1.000 | 0.912 | 0.937 | 3/19 | 1/23 | 16/16 | 6.2 | 10.2 |
-| hybrid_bm25+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 70.0 | 82.4 |
-| hybrid_bm25+rerank+expand/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 69.4 | 80.3 |
+| text/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.7 | 3.3 |
+| text/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 2.0 | 3.6 |
+| bm25/heading | 1.000 | 1.000 | 0.965 | 0.974 | 15/19 | 0/23 | 4/4 | 0.3 | 0.8 |
+| bm25/window | 1.000 | 1.000 | 0.908 | 0.938 | 15/19 | 0/23 | 4/4 | 0.3 | 0.7 |
+| semantic/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 0/23 | 18/18 | 6.7 | 11.6 |
+| semantic/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 0/23 | 16/16 | 6.3 | 11.0 |
+| hybrid/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 0/23 | 18/18 | 9.2 | 21.4 |
+| hybrid/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 0/23 | 16/16 | 11.8 | 24.0 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 0/23 | 18/18 | 6.6 | 10.8 |
+| hybrid_bm25/window | 1.000 | 1.000 | 0.947 | 0.965 | 3/19 | 0/23 | 16/16 | 6.7 | 10.2 |
 
-23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `0fea0d3546`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T033707Z-quality-versioned-held/raw.jsonl](runs/20261222T033707Z-quality-versioned-held/raw.jsonl).
+23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `a04b0d26d9` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T040820Z-quality-versioned-held/raw.jsonl](runs/20261222T040820Z-quality-versioned-held/raw.jsonl).
 <!-- /results:versioned -->
 
 ![nDCG@10 against p50 latency per configuration](docs/results/accuracy-vs-latency.svg)
@@ -210,36 +193,120 @@ Disclosures:
 | Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |
 |---|---|---|---|---|---|---|
 | fresh | semantic/heading | [before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding) | 22 | 9/10 | 1 | 11 |
-| fresh | semantic/heading | [after](runs/20261222T033528Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 6 |
+| fresh | semantic/heading | [after](runs/20261222T032307Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 6 |
 | fresh | hybrid/heading | [before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding) | 22 | 9/10 | 1 | 10 |
-| fresh | hybrid/heading | [after](runs/20261222T033528Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 5 |
+| fresh | hybrid/heading | [after](runs/20261222T032307Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 5 |
 | held | semantic/heading | [before](runs/20261222T030834Z-quality-versioned-held-before-grounding) | 22 | 4/4 | 0 | 5 |
-| held | semantic/heading | [after](runs/20261222T033707Z-quality-versioned-held) | 22 | 2/4 | 1 | 2 |
+| held | semantic/heading | [after](runs/20261222T032453Z-quality-versioned-held) | 22 | 2/4 | 1 | 3 |
 | held | hybrid/heading | [before](runs/20261222T030834Z-quality-versioned-held-before-grounding) | 22 | 4/4 | 0 | 5 |
-| held | hybrid/heading | [after](runs/20261222T033707Z-quality-versioned-held) | 22 | 2/4 | 1 | 2 |
+| held | hybrid/heading | [after](runs/20261222T032453Z-quality-versioned-held) | 22 | 2/4 | 1 | 3 |
 
 held: excluded because the label changed between runs: tiered storage segment age (v1)
 <!-- /results:abstention -->
 
-What is left: questions about something that exists nowhere in the corpus
-("can audit logs be exported to a SIEM") are still answered from a same-topic
-page. A term-presence rule for those would also refuse paraphrases, whose words
-are often absent from the passage; the tuning split has only two such questions,
-too few to fit one honestly.
+What was left after this rule: questions about something that exists nowhere in
+the corpus ("can audit logs be exported to a SIEM") were still answered from a
+same-topic page. The next section is the attempt to fix that.
+
+### Abstention: the cross-encoder relevance check
+
+Problem: cosine similarity measures "same topic", not "answers the question".
+"Which object storage providers are supported" scores 0.37 against a tiered
+storage page that names no provider, above the 0.3133 threshold. A word-presence
+rule does not work either: answerable paraphrases are full of words the passage
+lacks ("durable", "silent", "dropped").
+
+Rule: for a single-release question, the cross-encoder
+(`cross-encoder/ms-marco-MiniLM-L6-v2`, pinned) reads the question and each of
+the top 3 supporting passages together. The first passage scoring at or above the
+fitted relevance threshold is cited; if none does, the answer is refused with the
+best score in the reason. Comparisons are not checked: "what changed" questions
+score low against any single passage. Without the reranker weights, or with the
+hash test encoder, the check is skipped and the response says
+`relevance_checked: false`.
+
+Protocol:
+
+1. A fourth split, *probe* (5 families, 21 questions, 11 unanswerable, several
+   answerable ones worded unlike the page), was written and committed (`9e01f14`)
+   before any code for this rule.
+2. Baseline runs on all four splits were committed (`*-before-coverage`).
+3. The threshold was fitted by `evaluation/calibrate_relevance.py` on every
+   question except the probe split (75 questions, 23 unanswerable): -6.4495, with
+   7 abstention errors against 9 without the check. Scoring 1, 5 or 10 passages
+   instead of 3 also gave 7 errors; 3 was the depth chosen before that comparison.
+4. Each split was run once after the change. Only the probe split is a test.
+
+Disclosures:
+
+* The tune, held and fresh splits were used to fit the threshold, so their
+  "after" rows below are fitting results, not held-out measurements.
+* Adding the probe families changed the corpus for every split, so the "before"
+  runs here are new baselines; they differ from the release-gap "after" runs.
+* One probe label is debatable: "incremental snapshot flag" asked of v1 is
+  labelled unanswerable, but the v1 page says "there are no incremental
+  snapshots", which is a correct answer. It is counted as a false answer in both
+  rows; the label was not changed after the results were seen.
+
+<!-- results:relevance -->
+| Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |
+|---|---|---|---|---|---|---|
+| probe | semantic/heading | [before](runs/20261222T040201Z-quality-versioned-probe-before-coverage) | 21 | 10/11 | 0 | 13 |
+| probe | semantic/heading | [after](runs/20261222T040748Z-quality-versioned-probe) | 21 | 8/11 | 1 | 10 |
+| probe | hybrid/heading | [before](runs/20261222T040201Z-quality-versioned-probe-before-coverage) | 21 | 10/11 | 0 | 12 |
+| probe | hybrid/heading | [after](runs/20261222T040748Z-quality-versioned-probe) | 21 | 8/11 | 1 | 9 |
+| fresh | semantic/heading | [before](runs/20261222T040212Z-quality-versioned-fresh-before-coverage) | 22 | 4/10 | 1 | 6 |
+| fresh | semantic/heading | [after](runs/20261222T040804Z-quality-versioned-fresh) | 22 | 2/10 | 1 | 4 |
+| fresh | hybrid/heading | [before](runs/20261222T040212Z-quality-versioned-fresh-before-coverage) | 22 | 4/10 | 1 | 5 |
+| fresh | hybrid/heading | [after](runs/20261222T040804Z-quality-versioned-fresh) | 22 | 2/10 | 1 | 3 |
+| held | semantic/heading | [before](runs/20261222T040225Z-quality-versioned-held-before-coverage) | 23 | 2/4 | 1 | 2 |
+| held | semantic/heading | [after](runs/20261222T040820Z-quality-versioned-held) | 23 | 0/4 | 1 | 0 |
+| held | hybrid/heading | [before](runs/20261222T040225Z-quality-versioned-held-before-coverage) | 23 | 2/4 | 1 | 2 |
+| held | hybrid/heading | [after](runs/20261222T040820Z-quality-versioned-held) | 23 | 0/4 | 1 | 0 |
+| tune | semantic/heading | [before](runs/20261222T040238Z-quality-versioned-tune-before-coverage) | 12 | 1/4 | 0 | 3 |
+| tune | semantic/heading | [after](runs/20261222T040836Z-quality-versioned-tune) | 12 | 1/4 | 0 | 3 |
+| tune | hybrid/heading | [before](runs/20261222T040238Z-quality-versioned-tune-before-coverage) | 12 | 1/4 | 0 | 1 |
+| tune | hybrid/heading | [after](runs/20261222T040836Z-quality-versioned-tune) | 12 | 1/4 | 0 | 1 |
+
+<!-- /results:relevance -->
+
+On the probe split the check removed 2 of 10 unanswerable answers (AWS KMS for
+the disk key; rack placement) and cost one answerable question ("can I go back
+to the previous release after upgrading", answered by "Downgrades to v1 are not
+supported", scored below the threshold). It also turned one wrong citation into a
+correct one ("upgrade the cluster without downtime"), because a passage further
+down passed the check. That is a small gain, consistent with the 9 to 7 errors
+seen in fitting.
+
+Cost per answer:
+
+<!-- results:answer-latency -->
+| Relevance check | p50 ms | p95 ms | Requests |
+|---|---|---|---|
+| off | 15.2 | 32.8 | 355 |
+| on | 28.4 | 54.6 | 355 |
+
+71 single-release questions, 5 shuffled rounds, caches cleared before each request. Revision `75c7a7e22e`. Raw: [runs/20261222T041025Z-answer-latency/raw.jsonl](runs/20261222T041025Z-answer-latency/raw.jsonl).
+<!-- /results:answer-latency -->
+
+What is left: 8 of 11 unanswerable probe questions are still answered. The
+cross-encoder is trained on web search relevance and scores "same subject" highly
+too ("is data in memory encrypted" against the disk encryption page). A
+stronger check would be an entailment (NLI) model or an LLM judge, measured the
+same way on a new split written before it; neither was tried here.
 
 ## 3. Original fixtures, full metric set
 
 <!-- results:original-full -->
 | Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| text/heading | 0.412 | 0.412 | 0.412 | 0.412 | 10/17 | 0/21 | 7/7 | 0.4 | 0.6 |
-| bm25/heading | 0.882 | 0.882 | 0.882 | 0.882 | 10/17 | 0/21 | 7/7 | 0.1 | 0.2 |
-| semantic/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.1 | 7.7 |
-| hybrid/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.4 | 6.9 |
-| hybrid+rerank/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 29.3 | 34.9 |
-| hybrid_bm25/heading | 1.000 | 1.000 | 0.971 | 0.978 | 0/17 | 1/21 | 16/17 | 5.1 | 6.5 |
+| text/heading | 0.412 | 0.412 | 0.412 | 0.412 | 10/17 | 0/21 | 7/7 | 0.5 | 0.6 |
+| bm25/heading | 0.882 | 0.882 | 0.882 | 0.882 | 10/17 | 0/21 | 7/7 | 0.2 | 0.3 |
+| semantic/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 6.0 | 11.1 |
+| hybrid/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.8 | 9.3 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.971 | 0.978 | 0/17 | 1/21 | 16/17 | 6.0 | 9.6 |
 
-21 held-split queries from the `original` set, 5 timed rounds (105 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `0fea0d3546`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T033849Z-quality-original-held/raw.jsonl](runs/20261222T033849Z-quality-original-held/raw.jsonl).
+21 held-split queries from the `original` set, 5 timed rounds (105 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `a04b0d26d9` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T040847Z-quality-original-held/raw.jsonl](runs/20261222T040847Z-quality-original-held/raw.jsonl).
 <!-- /results:original-full -->
 
 Every v1/v2 pair differs only in one number, and most questions carry a version
