@@ -65,13 +65,14 @@ connection per thread instead of connecting per query.
 
 ## 2. Version-aware held-out set
 
-`fixtures/versioned/` holds 24 documents (12 families of a fictional broker, two
-or three releases each) and `evaluation/versioned_queries.json` 35 questions:
+`fixtures/versioned/` holds 36 documents (18 families of a fictional broker, two
+or three releases each) and `evaluation/versioned_queries.json` 57 questions:
 exact identifiers, paraphrases, single-release facts, two-release comparisons,
 questions about a feature that does not exist in the requested release
 ("wrong"), and questions with no answer anywhere ("none"). Split by document
 family: 4 families (12 questions) for tuning, 8 families (23 questions) held
-out. Relevance is a judged quoted span, so judgments hold for both chunkers.
+out, and 6 "fresh" families (22 questions) added later; see "Abstention" below.
+Relevance is a judged quoted span, so judgments hold for both chunkers.
 
 Columns: Recall and nDCG over answerable questions. *Missed answers* =
 answerable questions that abstained. *False answers* = unanswerable questions
@@ -156,10 +157,63 @@ port, so it was added as a relevant passage for that question.
 | hybrid_bm25/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.963 | 0.974 | 0 | 5 | 17/18 |
 <!-- /results:fixes -->
 
-Remaining known failure in the default configuration: for "metrics port changed
-between releases" the comparison cites the Overview section for one release
-instead of the port line, because the evidence step takes the first passing
-passage per release.
+The "after" run above is the first one over the same 24-document corpus; later
+runs use the 36-document corpus and are not comparable row for row.
+
+A remaining failure at that point, "metrics port changed between releases"
+citing the Overview section for v1, turned out to be a retrieval problem: the
+same Troubleshooting paragraph appears in every page, and its identical copies
+tied for all 20 semantic candidate slots, pushing the port passage out. Each
+ranking leg now keeps the best-ranked of identical texts (the others are named in
+`duplicates`), and comparisons prefer a passage whose text is not in the other
+release and quote the sentence that changed
+(`test_identical_boilerplate_does_not_crowd_out_the_answer`,
+`test_comparison_cites_the_changed_passage_not_shared_boilerplate`).
+
+### Abstention: the release-gap rule
+
+Every earlier run showed the same weakness: with embeddings, a passage on the
+same topic passes the similarity threshold even when the fact asked about is not
+in it. Most failures were "wrong release" questions, such as "harbor dlq replay
+command" filtered to v1, where only dead-letter v2 mentions replay.
+
+Rule (`recalldb/evidence.py`, no fitted parameter): a passage is not evidence
+when a key term of the question appears in another release of its document but
+nowhere in its own release. Once such a term is found, no passage lacking it is
+accepted, whatever its rank. The answer says which term and which release has
+it. Comparisons are not affected.
+
+Protocol, so the result is not tuned to the test:
+
+1. Six new families and 22 questions (the *fresh* split, 10 unanswerable) were
+   written and committed (`2073154`) before any change to the evidence code.
+2. Baseline runs of the unchanged code on the held and fresh splits were
+   committed (`*-before-grounding`).
+3. The rule was designed from the failures on the tuning split; the threshold
+   was refitted on the tuning split only.
+
+Disclosures:
+
+* After the first "after" run, reading held-split failures showed the rule only
+  refused passages ranked *below* the one that revealed the gap; an unrelated
+  higher-ranked passage still answered the DLQ question. It became two-pass.
+  The single-pass runs are kept with a NOTE.md. This fix was found on held data.
+* Adding the fresh `storage-tiering` family made the held question "tiered
+  storage segment age" (v1) genuinely answerable, so its label now cites that
+  page. The table below compares only questions labelled the same in both runs.
+* Cost: "maximum number of messages in one acknowledgement batch" (v2) is now
+  refused, because v1 says "acknowledgement" and v2 says "ack". Different
+  wording across releases is the rule's known failure mode.
+* The "after" runs also include the duplicate collapse described above.
+
+<!-- results:abstention -->
+<!-- /results:abstention -->
+
+What is left: questions about something that exists nowhere in the corpus
+("can audit logs be exported to a SIEM") are still answered from a same-topic
+page. A term-presence rule for those would also refuse paraphrases, whose words
+are often absent from the passage; the tuning split has only two such questions,
+too few to fit one honestly.
 
 ## 3. Original fixtures, full metric set
 
@@ -261,10 +315,11 @@ is probably harder for HNSW than real text, an untested hypothesis).
 
 ## 7. Evidence threshold
 
-Fitted on the 21 tuning questions of both sets (`calibration/<revision>.json`):
-0.2733 for the pinned MiniLM. Three tuning errors remain at every threshold, and
-the old fixed value 0.34 also gives three, so the threshold is not the lever
-that fixes abstention.
+Fitted on the 21 tuning questions of both sets (`calibration/<revision>.json`).
+Before the release-gap rule: 0.2733 for the pinned MiniLM, with three tuning
+errors at every threshold (the old fixed 0.34 also gave three). With the rule:
+0.3133 and one tuning error. The threshold alone was never the lever; removing
+the wrong-release failures is what let a higher threshold pay off.
 
 ## Runs that are kept but not used
 
@@ -276,6 +331,7 @@ that fixes abstention.
 | `runs/20261222T020124Z-scale-10000`, `runs/20261222T020222Z-scale-100000` | Superseded: timed two `SET` round trips per query, and the ingest rate came partly from cached vectors (NOTE.md) |
 | `runs/20261222T022529Z-scale-100000` | Stopped by hand after the review finding above (NOTE.md) |
 | `runs/20261222T0154*`, `runs/20261222T0156*`, `runs/20261222T0157*` | Earlier clean runs of the same scripts, superseded by the reruns after the review fixes; quality numbers were identical |
+| `runs/20261222T0315*`, `runs/20261222T0317*`, `runs/20261222T0319*` | First, single-pass version of the release-gap rule (NOTE.md) |
 | Older `scale-*` and quality runs without a NOTE | Superseded by a newer run of the same name; kept for audit |
 
 ## Environment of the recorded runs

@@ -1,6 +1,7 @@
 name: tests
 # Fast deterministic profile on every push and pull request: lint, unit and
-# database tests with the hash test encoder, and a CLI smoke test.
+# type check, workflow lint, database tests with the hash test encoder, and a
+# CLI smoke test.
 # The full profile (real MiniLM model, quality and latency runs) is opt-in via
 # manual dispatch and never runs on pull requests.
 on:
@@ -42,11 +43,15 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install locked test dependencies
-        run: python -m pip install -r requirements/lock-ci.txt ruff==0.17.8
+        run: python -m pip install -r requirements/lock-ci.txt ruff==0.17.8 mypy==2.3.1 actionlint-py==1.7.12.25
       - name: Lint and format check
         run: |
           ruff check .
           ruff format --check .
+      - name: Type check the package
+        run: mypy recalldb
+      - name: Lint workflow files
+        run: actionlint
       - name: Tests (hash encoder, real PostgreSQL + pgvector)
         timeout-minutes: 10
         run: python -m pytest -q

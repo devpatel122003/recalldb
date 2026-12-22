@@ -278,7 +278,7 @@ def plot_hnsw(dirs: list[Path], out: Path) -> None:
     plt.close(fig)
 
 
-def headline(d: Path, sci: Path | None) -> str:
+def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) -> str:
     """The README summary paragraph, computed from raw rows so no number is typed by hand."""
     m, s = load(d)
     cfg = "hybrid/heading"
@@ -296,16 +296,22 @@ def headline(d: Path, sci: Path | None) -> str:
     text = (
         f"On {len(q)} held-out questions over versioned documents ([run]({rel(d)}), [method](BENCHMARKS.md)), the "
         f"default hybrid search put {covered} of {spans} judged passages in the top 10 and abstained on "
-        f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions. "
-        f"{sum(r['answered'] for r in un)} of the {len(un)} questions whose answer does not exist in the requested "
-        "release were still answered"
+        f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions; "
+        f"{sum(r['answered'] for r in un)} of the {len(un)} questions with no answer in the requested release "
+        "were still answered."
     )
-    wrongly = sum(r["answered"] for r in un)
-    text += (
-        ': a similarity threshold cannot tell "same topic" from "fact present", so abstention is the weak part.'
-        if wrongly * 2 >= max(len(un), 1)
-        else "."
-    )
+    if fresh:
+        b, a = (_per_query(x, cfg) for x in fresh)
+        common = [k for k in b if k in a and b[k]["answerable"] == a[k]["answerable"]]
+        ub = [b[k] for k in common if not b[k]["answerable"]]
+        ua = [a[k] for k in common if not a[k]["answerable"]]
+        text += (
+            f" On {len(common)} fresh questions written and committed before the release-gap rule existed "
+            f"([before]({rel(fresh[0])}), [after]({rel(fresh[1])})), that rule cut answers to unanswerable "
+            f"questions from {sum(r['answered'] for r in ub)} of {len(ub)} to {sum(r['answered'] for r in ua)}; "
+            f"missed answers went from {sum(b[k]['missed'] for k in common)} to {sum(a[k]['missed'] for k in common)}. "
+            "Questions about something that exists nowhere in the corpus remain the weak part."
+        )
     if sci:
         _, ss = load(sci)
         c = ss["configs"]
@@ -336,13 +342,64 @@ def fixes_table(before: Path, after: Path) -> str:
     return "\n".join(rows)
 
 
+def same_corpus_after(before: Path, prefix: str) -> Path | None:
+    """First usable run after `before` over the same corpus (so a before/after pair is comparable)."""
+    corpus = load(before)[0]["data"].get("corpus_sha256")
+    for d in sorted(RUNS.glob(f"*-{prefix}")):
+        usable = d.name > before.name and (d / "summary.json").exists() and not (d / "NOTE.md").exists()
+        if usable and load(d)[0]["data"].get("corpus_sha256") == corpus:
+            return d
+    return None
+
+
+def _per_query(d: Path, cfg: str) -> dict[str, dict]:
+    return {
+        r["query"]: r
+        for r in map(json.loads, (d / "raw.jsonl").open())
+        if r.get("kind") == "quality" and r["config"] == cfg
+    }
+
+
+def abstention_table(pairs: list[tuple[str, Path, Path]]) -> str:
+    """Before/after the release-gap rule on questions labelled the same in both runs."""
+    rows = [
+        "| Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    notes = []
+    for split, before, after in pairs:
+        for cfg in ("semantic/heading", "hybrid/heading"):
+            b, a = _per_query(before, cfg), _per_query(after, cfg)
+            common = [q for q in b if q in a and b[q]["answerable"] == a[q]["answerable"]]
+            dropped = sorted(set(b) ^ set(a) | {q for q in b if q in a and b[q]["answerable"] != a[q]["answerable"]})
+            if dropped and cfg == "hybrid/heading":
+                notes.append(f"{split}: excluded because the label changed between runs: " + "; ".join(dropped))
+            for label, runs, d in (("before", b, before), ("after", a, after)):
+                qs = [runs[q] for q in common]
+                un = [r for r in qs if not r["answerable"]]
+                rows.append(
+                    f"| {split} | {cfg} | [{label}]({rel(d)}) | {len(qs)} | {sum(r['answered'] for r in un)}/{len(un)} | "
+                    f"{sum(r['missed'] for r in qs)} | {sum(r['false_answer'] for r in qs)} |"
+                )
+    return "\n".join(rows + [""] + notes)
+
+
 def blocks() -> dict[str, str]:
     out = {}
     before = [d for d in sorted(RUNS.glob("*-quality-versioned-held-before-fixes")) if (d / "summary.json").exists()]
-    if before and (after := latest("quality-versioned-held")):
+    if before and (after := same_corpus_after(before[-1], "quality-versioned-held")):
         out["fixes"] = fixes_table(before[-1], after)
+    pairs = []
+    for split in ("fresh", "held"):
+        b = sorted(RUNS.glob(f"*-quality-versioned-{split}-before-grounding"))
+        if b and (a := latest(f"quality-versioned-{split}")):
+            pairs.append((split, b[-1], a))
+    if pairs:
+        out["abstention"] = abstention_table(pairs)
     if d := latest("quality-versioned-held"):
-        out["headline"] = headline(d, latest("quality-scifact-test"))
+        fb = sorted(RUNS.glob("*-quality-versioned-fresh-before-grounding"))
+        fa = latest("quality-versioned-fresh")
+        out["headline"] = headline(d, latest("quality-scifact-test"), (fb[-1], fa) if fb and fa else None)
     if d := latest("original-repro"):
         out["original"] = original_table(d)
     if d := latest("quality-versioned-held"):

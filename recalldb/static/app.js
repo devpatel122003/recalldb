@@ -270,7 +270,9 @@ async function loadLibrary() {
     jobsBody.replaceChildren(...(jobs.length ? jobs.map((j) => el("tr", {},
       el("td", { text: j.filename }),
       el("td", { text: j.status }),
-      el("td", {}, el("progress", { max: "1", value: String(j.progress), "aria-label": `${j.filename} progress` }), ` ${Math.round(j.progress * 100)}%`),
+      // A failed job shows where it stopped as words, not a half-filled bar that reads as "still running".
+      el("td", {}, ...(j.status === "failed" ? [`stopped at ${Math.round(j.progress * 100)}%`] :
+        [el("progress", { max: "1", value: String(j.progress), "aria-label": `${j.filename} progress` }), ` ${Math.round(j.progress * 100)}%`])),
       el("td", { class: j.status === "failed" ? "reason" : "", text: j.reason || (j.result && j.result.note) || (j.result && j.result.reindex ? `${j.result.reindex.changed} passages changed` : "") }))) :
       [el("tr", {}, el("td", { colspan: "4", class: "muted", text: "No uploads yet." }))]));
     docsBody.replaceChildren(...(docs.length ? docs.map((d) => el("tr", {},
