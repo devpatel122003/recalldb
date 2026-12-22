@@ -29,7 +29,7 @@ PACKAGES = ["fastapi", "psycopg", "pgvector", "numpy", "sentence-transformers", 
 
 def _git(*args: str) -> str:
     try:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.rstrip()
     except Exception:
         return ""
 

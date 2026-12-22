@@ -81,6 +81,10 @@ def main(argv=None) -> int:
     }
     evidence.CALIBRATION_DIR.mkdir(exist_ok=True)
     path = evidence.CALIBRATION_DIR / f"{enc.revision}.json"
+    if path.exists():
+        old = json.loads(path.read_text())
+        if {k: v for k, v in old.items() if k != "fitted_utc"} == {k: v for k, v in out.items() if k != "fitted_utc"}:
+            out["fitted_utc"] = old["fitted_utc"]  # same fit: keep the file byte-identical, the tree clean
     path.write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))
     return 0
