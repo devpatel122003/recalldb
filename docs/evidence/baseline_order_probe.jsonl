@@ -1,0 +1,12 @@
+{"order": ["text", "semantic", "hybrid"], "warm": false, "mode": "text", "first_ms": 5.2, "p50_ms": 4.3, "p95_ms": 4.9}
+{"order": ["text", "semantic", "hybrid"], "warm": false, "mode": "semantic", "first_ms": 4125.8, "p50_ms": 15.2, "p95_ms": 36.9}
+{"order": ["text", "semantic", "hybrid"], "warm": false, "mode": "hybrid", "first_ms": 16.8, "p50_ms": 15.3, "p95_ms": 20.8}
+{"order": ["text", "semantic", "hybrid"], "warm": true, "mode": "text", "first_ms": 5.3, "p50_ms": 4.6, "p95_ms": 5.4}
+{"order": ["text", "semantic", "hybrid"], "warm": true, "mode": "semantic", "first_ms": 14.2, "p50_ms": 13.1, "p95_ms": 15.4}
+{"order": ["text", "semantic", "hybrid"], "warm": true, "mode": "hybrid", "first_ms": 13.2, "p50_ms": 13.9, "p95_ms": 19.8}
+{"order": ["hybrid", "semantic", "text"], "warm": false, "mode": "hybrid", "first_ms": 4231.5, "p50_ms": 14.5, "p95_ms": 23.1}
+{"order": ["hybrid", "semantic", "text"], "warm": false, "mode": "semantic", "first_ms": 14.5, "p50_ms": 12.4, "p95_ms": 18.7}
+{"order": ["hybrid", "semantic", "text"], "warm": false, "mode": "text", "first_ms": 5.5, "p50_ms": 4.5, "p95_ms": 4.9}
+{"order": ["hybrid", "semantic", "text"], "warm": true, "mode": "hybrid", "first_ms": 11.1, "p50_ms": 14.0, "p95_ms": 19.6}
+{"order": ["hybrid", "semantic", "text"], "warm": true, "mode": "semantic", "first_ms": 15.3, "p50_ms": 12.2, "p95_ms": 19.4}
+{"order": ["hybrid", "semantic", "text"], "warm": true, "mode": "text", "first_ms": 6.6, "p50_ms": 4.6, "p95_ms": 5.0}

@@ -1,0 +1,34 @@
+{
+ "search_status": 200,
+ "search_type": "list",
+ "hit_keys": [
+  "body",
+  "citation",
+  "doc",
+  "id",
+  "rrf",
+  "semantic",
+  "text",
+  "version"
+ ],
+ "top_id": "retry_limit-v1-0",
+ "citation": "/source/charzn/retry_limit-v1-0",
+ "source_status": 200,
+ "source_equals_body": true,
+ "answer_keys": [
+  "passages",
+  "reason"
+ ],
+ "answer_versions": [],
+ "abstain": {
+  "passages": [],
+  "reason": "Insufficient evidence"
+ },
+ "k0": 422,
+ "k21": 422,
+ "empty_query": 422,
+ "bad_mode": 422,
+ "missing_source": 404,
+ "other_collection_source": 200,
+ "home_status": 200
+}

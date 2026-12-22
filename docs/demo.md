@@ -16,7 +16,7 @@ python app.py                               # indexes fixtures/manual and prints
 python -m recalldb serve                    # http://127.0.0.1:8000
 ```
 
-Screenshots were produced with `python scripts/screenshots.py` while the server ran.
+Screenshots and the accessibility checks in `docs/screenshots/checks.json` were produced with `node scripts/screenshots.mjs` (Playwright, Chromium) while the server ran.
 
 ## Script (timed)
 
