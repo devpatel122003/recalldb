@@ -1,76 +1,183 @@
 # RecallDB
 
-Search two releases of the same technical manual, get an answer made only of quotations, and open the exact lines each quotation came from. When one release has no supporting passage, RecallDB says which one is missing instead of guessing.
+**Search across versions of technical documentation and get answers built only from exact quotations, each linked to the line it came from. When the documents don't contain the answer, RecallDB says so instead of guessing.**
 
-## Demo: "Which retry setting changed?"
+Built with Python, FastAPI, PostgreSQL + pgvector, sentence-transformers (MiniLM embeddings and a cross-encoder) and a dependency-free JavaScript UI. Every number in this README comes from a logged run in [`runs/`](runs) and can be regenerated with one command.
 
 ![Search workspace answering "Which retry setting changed?" with a v1 quotation (2 retries) and a v2 quotation (5 retries), above three ranking columns: lexical hits (empty), semantic candidates and fused order](docs/screenshots/answer-desktop.png)
 
-The answer panel quotes v1 ("to 2") and v2 ("to 5") from the shipped fixtures. The lexical column is empty because PostgreSQL text search requires every word of the question to appear; the embedding search found both passages, and reciprocal rank fusion merged the lists. "Open source" shows the stored document with the cited character range highlighted:
+## Why this project exists
 
-![Source panel showing retry_limit-v2.md with the cited sentence highlighted, line and character offsets above it](docs/screenshots/source-desktop.png)
+Teams keep several releases of the same manual, API reference or runbook live at once. Ordinary search and "chat with your docs" tools tend to fail on them in three ways:
 
-A question with no evidence gets no answer:
+1. **They mix releases.** You ask about v1 and get v2's default value, because the two pages are almost identical.
+2. **They answer without evidence.** A paragraph on the same topic is close enough in meaning to produce a confident answer, even when it never states the fact you asked about.
+3. **You can't check them.** A generated sentence doesn't say which line of which document version it came from, and you can't tell if that source has changed since.
 
-![Answer panel reading "Insufficient evidence" for the query "weather forecast"](docs/screenshots/abstain-desktop.png)
+RecallDB is built around the opposite rules. An answer is made only of quoted sentences. Each quote has a citation to an exact character range in a stored document revision. A comparison needs evidence from both releases. When the evidence isn't there, the answer is "Insufficient evidence" and the reason.
 
-## What the evaluation found
+The project started as a small benchmark of text, semantic and hybrid search. That first version reported that semantic search was about 5 times slower than hybrid. Reproducing it showed the gap was a measurement error, and that the harder problem was not ranking but knowing when to refuse to answer. Most of the work since went into that.
+
+## What it does
+
+| | |
+|---|---|
+| **Versioned ingestion** | Markdown, text, HTML and PDF files or ZIP archives. Every revision is stored with its full text. A reindex builds a new *generation* of passages and switches to it in one database update, so searches never see a half-built index and a crash leaves the old one serving. |
+| **Hybrid retrieval** | PostgreSQL full-text search, BM25, and MiniLM embeddings with pgvector, merged with reciprocal rank fusion. A cross-encoder reranker and query expansion are optional. Results can be filtered to one release. |
+| **Evidence-only answers** | Quotations with exact character offsets and line numbers, never generated text. Comparisons quote the sentence that changed in each release. If one side has no support, the answer lists it as missing. |
+| **Refusing to guess** | Three checks: a similarity threshold fitted on tuning questions; a *release-gap* rule (if a key word of the question appears only in another release of the page, the asked-about release doesn't have the answer); and a cross-encoder relevance check that reads question and passage together. |
+| **Checkable citations** | Every citation opens the stored document with the cited range highlighted. If the passage has changed since, the link returns 409 (stale) instead of showing different text. |
+| **Access control** | Grants are checked and filtered in SQL before ranking, so a passage you can't read is never scored, cached or cited. A collection you can't read gives the same 404 as one that doesn't exist. |
+| **Workspace UI** | Search, version compare, document library with job progress and failure reasons, a per-stage latency breakdown, and the three ranking lists side by side so you can see why a passage ranked where it did. Keyboard accessible, works at 390 px width and 200% zoom, dark mode. |
+
+<p>
+<img src="docs/screenshots/source-desktop.png" alt="Source panel showing retry_limit-v2.md with the cited sentence highlighted" width="49%">
+<img src="docs/screenshots/abstain-desktop.png" alt="Answer panel reading Insufficient evidence for the query weather forecast" width="49%">
+</p>
+
+## Results
+
+All runs are on the default configuration (hybrid search, heading-based passages) unless noted. Hardware: 4-core Intel Xeon VM, PostgreSQL 16 with pgvector. The method, confounders and every configuration are in [BENCHMARKS.md](BENCHMARKS.md).
 
 <!-- results:headline -->
 On 23 held-out questions over versioned documents ([run](runs/20261222T040820Z-quality-versioned-held), [method](BENCHMARKS.md)), the default hybrid search put 24 of 24 judged passages in the top 10 and gave no answer to 1 of 19 answerable questions; 0 of the 4 questions with no answer in the requested release were still answered. On 21 probe questions committed before the cross-encoder relevance check existed ([before](runs/20261222T040201Z-quality-versioned-probe-before-coverage), [after](runs/20261222T040748Z-quality-versioned-probe)), that check changed answers to unanswerable questions from 10 of 11 to 8 of 11; missed answers went from 0 to 1. That threshold was fitted on the other splits, held included, so the held figures above are not a held-out test of abstention. On the public BEIR SciFact test set (300 queries, [run](runs/20261222T035029Z-quality-scifact-test)), the best nDCG@10 came from `hybrid_bm25` (0.698); embeddings alone scored 0.666 and BM25 alone 0.644.
 <!-- /results:headline -->
 
+### What changed, and the effect
+
+| Problem found | Change | Measured effect |
+|---|---|---|
+| Questions about a feature that only exists in another release were answered anyway ("dlq replay command" asked of v1, where only v2 has replay) | Release-gap rule | On 22 new questions committed **before** the rule was written, unanswerable questions that got an answer fell from **9 of 10 to 4 of 10**; missed answers stayed at 1 ([before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding), [after](runs/20261222T033528Z-quality-versioned-fresh)) |
+| Questions about things no document covers were answered from a page on the same topic | Cross-encoder relevance check | On 21 new questions committed before the code: **10 of 11 to 8 of 11** answered, one answerable question newly refused, **+13 ms** median per answer ([latency run](runs/20261222T041025Z-answer-latency)). A small gain, reported as one. |
+| The first user after a restart waited about 4 s for the model to load | Load models at server start | First search over HTTP: **4051 ms to 28 ms** (median of 3); the server becomes ready in 4.3 s instead of 0.4 s ([run](runs/20261222T032923Z-coldstart)) |
+| A Troubleshooting section copied into every page filled all 20 semantic candidate slots and hid the answer | Collapse identical passages | The comparison answer cites the changed line again; duplicates are listed once, with the other IDs kept |
+| The original benchmark showed semantic search at 208 ms p95 vs 37 ms for hybrid | Warm every mode, alternate the order | The gap was a one-time 4.1 s model load charged to whichever mode ran first. Warm p95: **7.0 ms** semantic, **8.1 ms** hybrid ([run](runs/20261222T033521Z-original-repro)) |
+
+### Retrieval quality
+
+| Benchmark | Result |
+|---|---|
+| Version-aware held-out set (23 questions) | Hybrid: **24 of 24** judged passages in the top 10, Recall@10 1.0, nDCG@10 0.971, 18 of 18 answers cite the right passage |
+| Original fixtures (21 questions) | Recall@5: text 0.412, semantic **1.0**, hybrid **1.0** |
+| BEIR SciFact, public (300 queries, 5,183 abstracts) | nDCG@10: BM25 0.644, semantic 0.666, hybrid 0.674, hybrid with BM25 **0.698** |
+
 ![Scatter plot of nDCG@10 against p50 latency for every configuration on the held-out version-aware set](docs/results/accuracy-vs-latency.svg)
 
-Details, hardware and raw data: [BENCHMARKS.md](BENCHMARKS.md).
+### Scale (100,000 synthetic passages)
+
+| | p50 | Recall of the exact top 10 |
+|---|---|---|
+| Exact vector search (what ships) | 69.5 ms | 1.0 |
+| HNSW index, `ef_search=80` | 3.3 ms | 0.8365 |
+| HNSW index, `ef_search=320` | 10.6 ms | 0.9710 |
+
+Indexing ran at about 180 passages per second on CPU with nothing cached. Exact search stays the default because at this size HNSW trades away too much recall for the latency it saves; see [BENCHMARKS.md](BENCHMARKS.md#6-exact-search-versus-hnsw-synthetic-load-not-relevance).
+
+### How the numbers are kept honest
+
+- **Splits by document family.** Tuning and test questions never come from the same page, so near-duplicate wording can't leak.
+- **Test sets committed before the fix.** Each abstention change was measured on a set of questions committed to git before any code for it was written, with baseline runs of the unchanged code. The commit order shows the test couldn't have been tuned to the fix.
+- **Every run is logged.** Each run directory has the git revision, a dirty-tree flag, a corpus hash, hardware, and one JSON line per measurement. `scripts/report.py` generates every table in this README and BENCHMARKS.md from them.
+- **Failures are disclosed.** Defects found by reading held-out results, runs excluded from the report, and labels changed after a corpus change are all listed in BENCHMARKS.md.
 
 ## Quick start
 
-Prerequisites: Python 3.12, Docker with Compose (or a local PostgreSQL 16 with the pgvector extension), about 2 GB of disk for PyTorch, and network access once to download the pinned model weights.
+Requirements: Python 3.12, Docker with Compose (or PostgreSQL 16 with pgvector), about 2 GB of disk for PyTorch, and network access once to download the pinned model weights.
 
 ```bash
 git clone https://github.com/devpatel122003/recalldb.git
 cd recalldb
 python3.12 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements.txt
-docker compose up -d --wait            # waits for the health check; set RECALLDB_PG_PORT to use a port other than 55433
-export DATABASE_URL="postgres://postgres:localdemo@127.0.0.1:55433/postgres?sslmode=disable"
-python -m recalldb models download   # explicit download of the pinned MiniLM and cross-encoder weights
-python app.py                         # indexes fixtures/manual, prints the original benchmark
-python -m recalldb serve              # open http://127.0.0.1:8000
 ```
 
-`python app.py` prints three JSON lines (text, semantic, hybrid). Expected quality values: Recall@5 0.412 / 1.0 / 1.0 and abstention errors 10 / 0 / 0; latency depends on your machine.
+```bash
+docker compose up -d --wait   # PostgreSQL + pgvector; set RECALLDB_PG_PORT to change port 55433
+```
 
-From the command line instead of the browser:
+```bash
+export DATABASE_URL="postgres://postgres:localdemo@127.0.0.1:55433/postgres?sslmode=disable"
+```
+
+```bash
+python -m recalldb models download   # pinned MiniLM and cross-encoder weights, about 100 MB
+```
+
+```bash
+python app.py                        # indexes fixtures/manual and prints the original benchmark
+```
+
+```bash
+python -m recalldb serve             # open http://127.0.0.1:8000
+```
+
+`python app.py` prints three JSON lines (text, semantic, hybrid). Expect Recall@5 of 0.412 / 1.0 / 1.0 and abstention errors of 10 / 0 / 0; latency depends on your machine.
+
+### API and command line
 
 ```bash
 curl -s localhost:8000/answer -H 'Content-Type: application/json' -d '{"query":"Which retry setting changed?"}'
+```
+
+```bash
 curl -s localhost:8000/search -H 'Content-Type: application/json' -d '{"query":"retry_limit","version":"v1","mode":"hybrid","k":5}'
+```
+
+```bash
 python -m recalldb ingest path/to/docs-or-archive.zip --collection mydocs --grant demo
+```
+
+```bash
 python -m recalldb documents --collection mydocs --include-retired
 ```
 
-Offline, without PyTorch: `pip install -r requirements/test.txt` and `export RECALLDB_ENCODER=hash` use a deterministic hashing encoder. It is for tests and plumbing only; its scores mean nothing.
+Search modes: `text`, `bm25`, `semantic`, `hybrid` (default), `hybrid_bm25`; add `"rerank": true` or `"expand": true` for the optional experiments. Interactive API docs are at `http://127.0.0.1:8000/docs`.
+
+To run without PyTorch (tests and plumbing only, scores are meaningless): `pip install -r requirements/test.txt` and `export RECALLDB_ENCODER=hash`.
 
 ### Tests
 
 ```bash
-python -m pytest -q                                        # needs DATABASE_URL; creates and drops its own database
-REAL_MODEL=1 python -m pytest -q tests/test_real_model.py  # pinned MiniLM regression
+python -m pytest -q   # needs DATABASE_URL; creates and drops its own database
+```
+
+```bash
+REAL_MODEL=1 python -m pytest -q tests/test_real_model.py   # pinned-model regression test
+```
+
+```bash
 ruff check . && ruff format --check . && mypy recalldb && actionlint
 ```
 
-### Cleanup
+CI runs lint, type checks and the full test suite (with the hash test encoder) against PostgreSQL with pgvector 0.8.0 on every push and pull request.
 
-Stop the server with Ctrl+C, then:
+### Reproduce the results
 
 ```bash
-docker compose down -v   # removes the database volume
-rm -rf runs/2*-local*    # only if you created runs you do not want
+python -m evaluation.quality --dataset versioned --split held   # also: tune, fresh, probe
 ```
 
-Model weights live in the Hugging Face cache (`~/.cache/huggingface` unless `HF_HOME` is set).
+```bash
+python -m evaluation.coldstart
+```
+
+```bash
+python -m evaluation.answer_latency
+```
+
+```bash
+python scripts/report.py   # regenerates the tables in README.md and BENCHMARKS.md from runs/
+```
+
+SciFact and the 100,000-passage scale runs are opt-in; the exact commands are in [BENCHMARKS.md](BENCHMARKS.md).
+
+### Cleanup
+
+```bash
+docker compose down -v   # stops PostgreSQL and removes its volume
+```
+
+Model weights stay in the Hugging Face cache (`~/.cache/huggingface` unless `HF_HOME` is set).
 
 ## How it works
 
@@ -85,37 +192,50 @@ flowchart LR
   Q["POST /search, /answer"] --> A["access.py<br/>principal grants"]
   A --> R["retrieval.py<br/>text, BM25, cosine,<br/>RRF, optional rerank"]
   K --> R
-  R --> E["evidence.py<br/>quotations, missing releases,<br/>conflicts"]
+  R --> E["evidence.py<br/>quotations, release gaps,<br/>relevance check, conflicts"]
   E --> W["workspace UI and /source citations"]
 ```
 
-* **Ingestion** stores each parsed revision with its full text, chunks it with exact offsets, and writes a complete new generation that becomes visible through one pointer update. Unchanged text reuses cached vectors. See the [design note](docs/DESIGN.md) for why it publishes by generation rather than updating rows.
-* **Retrieval** checks the caller's grants first, filters by collection, generation and version in SQL, then ranks. Fusion adds `1/(60 + rank)` per list and breaks ties by passage ID.
-* **Answers** are quotations only. A comparison needs a supporting passage from each requested release and quotes the sentence that changed. A passage is not evidence when a key term of the question appears in another release of its document but not in its own; the answer then names the term and the release that has it. The semantic evidence threshold (0.3133 for the pinned MiniLM) was fitted on tuning questions only ([calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)). A single-release answer must also pass a cross-encoder relevance check, which reads the question and passage together; it costs about 13 ms per answer at the median ([relevance calibration](calibration/relevance-233902d25c440f23af6f7d6e94d2946bac0bee0a.json)).
-* **Duplicates**: passages with identical text (shared boilerplate across pages) are listed once, with the others named in `duplicates`, so they cannot fill every candidate slot.
-* **Startup**: `python -m recalldb serve` loads the embedding model before accepting requests (`RECALLDB_WARM=0` turns this off), so the first user does not wait about 4 s for it.
+**Ingestion.** Each file is checked for type, size and archive limits, then parsed (PDFs in a separate process with time and memory limits; scanned PDFs are rejected with a reason). The full text of every revision is stored. A reindex writes a complete new generation of passages next to the one being served and switches to it by updating one row. Vectors for unchanged text come from a cache keyed by model revision and text hash, so only changed text is re-embedded. The [design note](docs/DESIGN.md) explains why this beats updating rows in place, and what it costs.
+
+**Retrieval.** Grants are checked first and the SQL filters by collection, generation and release before anything is ranked. Each ranking list fetches extra candidates and keeps one copy of identical passages. Reciprocal rank fusion adds `1/(60 + rank)` per list and breaks ties by passage ID, so results are deterministic.
+
+**Answers.** A passage counts as evidence when it matches every query term lexically or clears the semantic threshold (0.3133 for the pinned MiniLM, fitted on tuning questions only; [calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)). It is then rejected if a key term of the question appears only in another release of the same document. For a single-release question, the cross-encoder scores the top 3 remaining passages and the first above its fitted threshold is quoted ([calibration file](calibration/relevance-233902d25c440f23af6f7d6e94d2946bac0bee0a.json)). A comparison searches each release separately and prefers passages whose text differs between them.
+
+**Startup.** `python -m recalldb serve` loads both models before accepting requests (`RECALLDB_WARM=0` turns this off).
+
+## Project layout
+
+```
+recalldb/       the application: ingestion, retrieval, evidence, API, CLI, static UI
+evaluation/     datasets, metrics, benchmark scripts, calibration
+fixtures/       the authored test documents (fictional software)
+runs/           every logged benchmark run: manifest, raw JSONL, summary
+calibration/    fitted thresholds, one file per model revision
+scripts/        report generator and screenshot/accessibility checks
+tests/          unit, contract and integration tests
+docs/           design note, requirements, screenshots, result plots
+```
 
 ## Limitations
 
-* Questions about something that exists nowhere in the corpus are still usually answered from a page on the same topic: 8 of 11 on the probe split, after the relevance check. The release-gap rule only covers facts present in another release, and it refuses valid answers when releases word the same thing differently ("ack" versus "acknowledgement").
-* Principals are simulated with a request header; there is no authentication. Do not expose the server beyond localhost.
-* No OCR: scanned PDFs are rejected with a reason. No URL crawling by design.
-* Exact vector search is used on the request path. At 100,000 synthetic passages an exact scan took about 70 ms p50 on the benchmark machine; HNSW is measured in [BENCHMARKS.md](BENCHMARKS.md) but not enabled.
-* The evaluation sets are small and authored for this project (20 + 46 documents, 30 + 78 questions). They test version handling, not general retrieval quality; SciFact is the only public benchmark.
+- **Questions about things no document covers are still usually answered** from a page on the same topic: 8 of 11 on the probe set, even with the relevance check. The cross-encoder was trained on web search relevance and rates "same subject" as relevant. The release-gap rule also refuses valid answers when releases word the same thing differently ("ack" versus "acknowledgement").
+- **No authentication.** Principals are a request header for local use. Don't expose the server beyond localhost.
+- **Small authored evaluation sets** (20 + 46 documents, 30 + 78 questions) that test version handling, not general retrieval quality. SciFact is the only public benchmark.
+- **Exact vector search only.** HNSW is measured but not enabled.
+- **No OCR**, and no URL crawling by design.
 
-## More
+## Documentation
 
-* [BENCHMARKS.md](BENCHMARKS.md): every measured result, method and confounders
-* [docs/DESIGN.md](docs/DESIGN.md): main design decision and the rejected alternative
-* [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): requirements and the tests that check them
-* [docs/demo.md](docs/demo.md): 75-second demo script and how screenshots were made
-* [docs/ARTICLE.md](docs/ARTICLE.md): "Why semantic and hybrid tied, and what changed on harder queries" (draft)
-* [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)
+- [BENCHMARKS.md](BENCHMARKS.md): every result, method, confounder and excluded run
+- [docs/DESIGN.md](docs/DESIGN.md): publishing by generation, and the rejected alternative
+- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): requirements and the tests that check each one
+- [docs/evidence/](docs/evidence/README.md): how the first version's benchmark was reproduced
 
 ## Credits
 
-* Embeddings: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned revision `c9745ed1`.
-* Optional reranker: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (Apache-2.0), pinned revision `233902d2`.
-* Vector search: [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL.
-* Public benchmark: SciFact (Wadden et al., 2020) through BEIR (Thakur et al., 2021), downloaded at run time and not redistributed; see the license note in `evaluation/datasets.py`.
-* The fixture documents and questions in `fixtures/` and `evaluation/` were written for this repository and describe fictional software.
+- Embeddings: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned revision `c9745ed1`.
+- Reranker and relevance check: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (Apache-2.0), pinned revision `233902d2`.
+- Vector search: [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL.
+- Public benchmark: SciFact (Wadden et al., 2020) through BEIR (Thakur et al., 2021), downloaded at run time and not redistributed.
+- The fixture documents and questions were written for this repository and describe fictional software.

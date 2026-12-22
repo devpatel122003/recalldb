@@ -167,13 +167,11 @@ async function page(opts = {}) {
   await ctx.close();
 }
 
-// 5. 404 for unknown API paths and the social preview image.
+// 5. 404 for unknown API paths.
 {
   const { ctx, p } = await page({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 1 });
   const r = await p.goto(`${BASE}/no-such-page`);
   ok("unknown_path_404", r.status() === 404, String(r.status()));
-  await p.goto("file://" + join(ROOT, "docs", "launch", "social-preview.html"));
-  await p.screenshot({ path: join(ROOT, "docs", "launch", "social-preview.png") });
   await ctx.close();
 }
 
