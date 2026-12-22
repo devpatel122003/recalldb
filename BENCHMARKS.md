@@ -6,9 +6,9 @@ holds `manifest.json` (revision, dirty state, data digest, seed, hardware,
 dependency versions, exact command, warmup, repetitions, units), compact
 `raw.jsonl` and `summary.json`. Nothing in these tables was typed by hand.
 
-**Read this first.** The two authored sets are small (20 and 46 documents) and
+**Read this first.** The two authored sets are small (20 and 56 documents) and
 were written to stress version handling. They do not establish general
-retrieval quality. SciFact is the only public benchmark here. The hash test
+retrieval quality. SciFact and NFCorpus are the public benchmarks here. The hash test
 encoder is never used for any number on this page.
 
 ## Reproduce
@@ -21,6 +21,9 @@ encoder is never used for any number on this page.
 | Original fixtures, all configurations | `python -m evaluation.quality --dataset original --split held --rerank --expand` | about 1 min |
 | Cold start | `python -m evaluation.coldstart` | about 1 min |
 | BEIR SciFact (opt-in download) | `RECALLDB_ALLOW_DATASET_DOWNLOAD=1 python -m evaluation.scifact` | about 7 min |
+| BEIR NFCorpus (opt-in download) | `RECALLDB_ALLOW_DATASET_DOWNLOAD=1 python -m evaluation.scifact --dataset nfcorpus` | about 4 min |
+| SciFact, exact vs HNSW | `RECALLDB_HNSW_MIN_PASSAGES=off python -m evaluation.scifact --modes semantic,hybrid,hybrid_bm25 --name quality-scifact-exact`, then `RECALLDB_HNSW_MIN_PASSAGES=10000 ... --name quality-scifact-hnsw` | about 4 min each |
+| Question-answering models as a refusal check | `python -m evaluation.answerability_models` | about 2 min |
 | Exact vs HNSW, 10,000 / 100,000 chunks | `python -m evaluation.scale --docs 1000` / `--docs 10000` | 1 / 12 min |
 | Rebuild tables and plots | `python scripts/report.py` (`--check` in CI-style use) | seconds |
 
@@ -65,14 +68,15 @@ connection per thread instead of connecting per query.
 
 ## 2. Version-aware held-out set
 
-`fixtures/versioned/` holds 46 documents (23 families of a fictional broker, two
-or three releases each) and `evaluation/versioned_queries.json` 78 questions:
+`fixtures/versioned/` holds 56 documents (28 families of a fictional broker, two
+or three releases each) and `evaluation/versioned_queries.json` 100 questions:
 exact identifiers, paraphrases, single-release facts, two-release comparisons,
 questions about a feature that does not exist in the requested release
 ("wrong"), and questions with no answer anywhere ("none"). Split by document
 family: 4 families (12 questions) for tuning, 8 families (23 questions) held
-out, 6 "fresh" families (22 questions) and 5 "probe" families (21 questions)
-added later; see "Abstention" below.
+out, then 6 "fresh" families (22 questions), 5 "probe" families (21 questions)
+and 5 "probe2" families (22 questions) added later, each committed before the
+change it tests; see "Abstention" below.
 Relevance is a judged quoted span, so judgments hold for both chunkers.
 
 Columns: Recall and nDCG over answerable questions. *Missed answers* =
@@ -84,18 +88,18 @@ covers a judged span and resolves to identical stored text.
 <!-- results:versioned -->
 | Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| text/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.7 | 3.3 |
-| text/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 2.0 | 3.6 |
-| bm25/heading | 1.000 | 1.000 | 0.965 | 0.974 | 15/19 | 0/23 | 4/4 | 0.3 | 0.8 |
-| bm25/window | 1.000 | 1.000 | 0.908 | 0.938 | 15/19 | 0/23 | 4/4 | 0.3 | 0.7 |
-| semantic/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 0/23 | 18/18 | 6.7 | 11.6 |
-| semantic/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 0/23 | 16/16 | 6.3 | 11.0 |
-| hybrid/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 0/23 | 18/18 | 9.2 | 21.4 |
-| hybrid/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 0/23 | 16/16 | 11.8 | 24.0 |
-| hybrid_bm25/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 0/23 | 18/18 | 6.6 | 10.8 |
-| hybrid_bm25/window | 1.000 | 1.000 | 0.947 | 0.965 | 3/19 | 0/23 | 16/16 | 6.7 | 10.2 |
+| text/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.9 | 3.6 |
+| text/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 2.3 | 4.2 |
+| bm25/heading | 1.000 | 1.000 | 0.965 | 0.974 | 15/19 | 0/23 | 4/4 | 0.3 | 0.7 |
+| bm25/window | 1.000 | 1.000 | 0.921 | 0.948 | 15/19 | 0/23 | 4/4 | 0.3 | 0.7 |
+| semantic/heading | 0.974 | 1.000 | 0.958 | 0.971 | 0/19 | 0/23 | 19/19 | 6.4 | 24.8 |
+| semantic/window | 1.000 | 1.000 | 0.892 | 0.925 | 3/19 | 0/23 | 16/16 | 5.7 | 8.1 |
+| hybrid/heading | 0.974 | 1.000 | 0.958 | 0.971 | 0/19 | 0/23 | 19/19 | 9.5 | 19.8 |
+| hybrid/window | 1.000 | 1.000 | 0.892 | 0.925 | 3/19 | 0/23 | 16/16 | 12.4 | 40.0 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.965 | 0.977 | 0/19 | 0/23 | 19/19 | 6.3 | 17.0 |
+| hybrid_bm25/window | 1.000 | 1.000 | 0.912 | 0.939 | 2/19 | 0/23 | 17/17 | 6.4 | 24.7 |
 
-23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `a04b0d26d9` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T040820Z-quality-versioned-held/raw.jsonl](runs/20261222T040820Z-quality-versioned-held/raw.jsonl).
+23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `ed2a608dda` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T051343Z-quality-versioned-held/raw.jsonl](runs/20261222T051343Z-quality-versioned-held/raw.jsonl).
 <!-- /results:versioned -->
 
 ![nDCG@10 against p50 latency per configuration](docs/results/accuracy-vs-latency.svg)
@@ -291,9 +295,89 @@ Cost per answer:
 
 What is left: 8 of 11 unanswerable probe questions are still answered. The
 cross-encoder is trained on web search relevance and scores "same subject" highly
-too ("is data in memory encrypted" against the disk encryption page). A
-stronger check would be an entailment (NLI) model or an LLM judge, measured the
-same way on a new split written before it; neither was tried here.
+too ("is data in memory encrypted" against the disk encryption page).
+
+### Question-answering models as a refusal check (tried, not shipped)
+
+Extractive question-answering models trained on SQuAD 2.0 learn to say "no
+answer", which is closer to the question RecallDB has to decide than search
+relevance is. Three were scored on the same passages the cross-encoder sees
+(`evaluation/answerability_models.py`): the score is the best answer span minus
+the no-answer score. The probe2 split below was written first and kept out, so
+it could test a model if one were chosen.
+
+<!-- results:answerability-models -->
+| Scorer | Errors | Unanswerable answered | Answerable refused |
+|---|---|---|---|
+| No check | 19 | 17/34 | 2 |
+| Cross-encoder, shipped threshold | 16 | 11/34 | 5 |
+| Cross-encoder, best threshold | 16 | 13/34 | 3 |
+| `deepset/minilm-uncased-squad2`, best threshold | 16 | 10/34 | 6 |
+| `deepset/roberta-base-squad2`, best threshold | 19 | 17/34 | 2 |
+| `deepset/deberta-v3-base-squad2`, best threshold | 16 | 14/34 | 2 |
+| Cross-encoder and DeBERTa both required, both thresholds best | 13 | 10/34 | 3 |
+
+96 single-release questions, 34 unanswerable; the probe2 split was left out. "Best threshold" is chosen on these same questions, so those rows are optimistic. Revision `8cc7db0d3c`. Raw: [runs/20261222T060109Z-answerability-models/raw.jsonl](runs/20261222T060109Z-answerability-models/raw.jsonl).
+<!-- /results:answerability-models -->
+
+Even with thresholds chosen on the same questions, no single model beat the
+cross-encoder: the best reach 16 errors, the same as the cross-encoder, and
+RoBERTa never improves on doing nothing. Requiring both the cross-encoder and
+DeBERTa to pass, with two thresholds searched on these 96 questions, gives the
+lowest count, but a gain of a few questions from fitting two numbers on the same
+data is the kind that a fresh split usually shrinks, and it adds a second, larger
+model to every answer. None was shipped, so probe2 was used for the wording
+change below instead.
+
+### Wording differences between releases
+
+The release-gap rule refused a valid v1 answer when v1 said "acknowledgement"
+and v2 said "ack": the question's word "ack" exists only in v2, so the rule
+decided v1 lacked it. The change (`recalldb/evidence.py`, `reworded`) treats a
+term as present when the asked-about release has a sentence that matches the
+other release's sentence on at least 30% of its other words and contains a
+word the term could abbreviate (same first letter and the term's letters in
+order, or the initials of a hyphenated word), after dropping a plural "s".
+
+Protocol: a fifth split, *probe2* (5 families, 22 questions, 11 unanswerable),
+was committed (`5a6d36e`) before the code, with baseline runs of all splits
+(`*-before-answerability`). Each split was run once after the change.
+
+<!-- results:rewording -->
+| Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |
+|---|---|---|---|---|---|---|
+| probe2 | semantic/heading | [before](runs/20261222T050628Z-quality-versioned-probe2-before-answerability) | 22 | 5/11 | 2 | 6 |
+| probe2 | semantic/heading | [after](runs/20261222T051254Z-quality-versioned-probe2) | 22 | 5/11 | 1 | 5 |
+| probe2 | hybrid/heading | [before](runs/20261222T050628Z-quality-versioned-probe2-before-answerability) | 22 | 5/11 | 2 | 6 |
+| probe2 | hybrid/heading | [after](runs/20261222T051254Z-quality-versioned-probe2) | 22 | 5/11 | 1 | 5 |
+| probe | semantic/heading | [before](runs/20261222T050645Z-quality-versioned-probe-before-answerability) | 21 | 8/11 | 1 | 10 |
+| probe | semantic/heading | [after](runs/20261222T051310Z-quality-versioned-probe) | 21 | 8/11 | 2 | 10 |
+| probe | hybrid/heading | [before](runs/20261222T050645Z-quality-versioned-probe-before-answerability) | 21 | 8/11 | 1 | 9 |
+| probe | hybrid/heading | [after](runs/20261222T051310Z-quality-versioned-probe) | 21 | 8/11 | 2 | 9 |
+| fresh | semantic/heading | [before](runs/20261222T050702Z-quality-versioned-fresh-before-answerability) | 22 | 2/10 | 1 | 4 |
+| fresh | semantic/heading | [after](runs/20261222T051325Z-quality-versioned-fresh) | 22 | 2/10 | 1 | 4 |
+| fresh | hybrid/heading | [before](runs/20261222T050702Z-quality-versioned-fresh-before-answerability) | 22 | 2/10 | 1 | 3 |
+| fresh | hybrid/heading | [after](runs/20261222T051325Z-quality-versioned-fresh) | 22 | 2/10 | 1 | 3 |
+| held | semantic/heading | [before](runs/20261222T050719Z-quality-versioned-held-before-answerability) | 23 | 0/4 | 1 | 0 |
+| held | semantic/heading | [after](runs/20261222T051343Z-quality-versioned-held) | 23 | 0/4 | 0 | 0 |
+| held | hybrid/heading | [before](runs/20261222T050719Z-quality-versioned-held-before-answerability) | 23 | 0/4 | 1 | 0 |
+| held | hybrid/heading | [after](runs/20261222T051343Z-quality-versioned-held) | 23 | 0/4 | 0 | 0 |
+| tune | semantic/heading | [before](runs/20261222T050737Z-quality-versioned-tune-before-answerability) | 12 | 1/4 | 0 | 4 |
+| tune | semantic/heading | [after](runs/20261222T051402Z-quality-versioned-tune) | 12 | 1/4 | 0 | 4 |
+| tune | hybrid/heading | [before](runs/20261222T050737Z-quality-versioned-tune-before-answerability) | 12 | 1/4 | 0 | 1 |
+| tune | hybrid/heading | [after](runs/20261222T051402Z-quality-versioned-tune) | 12 | 1/4 | 0 | 1 |
+
+<!-- /results:rewording -->
+
+Net effect: one fewer missed answer across all 100 questions, with no change in
+unanswerable questions answered. On probe2 two answers were recovered ("maximum
+client connections per broker" for v2, "what happens to a message after its
+time-to-live" for v1) and one was lost: "metric for expired messages" asked of
+v2 is now refused, because dropping the plural made v1's "metrics" look like the
+same word. The ack question in held is fixed. One probe question regressed:
+"prefix wildcard in topic access rules" for v2, where v1's "Wildcards are not
+allowed" now counts as v1 having the term. These are the honest costs of a
+word-level rule; nothing was tuned on probe or probe2 after the results.
 
 ## 3. Original fixtures, full metric set
 
@@ -313,24 +397,61 @@ Every v1/v2 pair differs only in one number, and most questions carry a version
 filter that leaves ten candidate passages, so any embedding mode reaches 1.0.
 This is why semantic and hybrid tied in the first version.
 
-## 4. BEIR SciFact (public, opt-in)
+## 4. BEIR SciFact and NFCorpus (public, opt-in)
+
+### SciFact: scientific claims against paper abstracts
 
 <!-- results:scifact -->
 | Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|
-| text | 0.043 | 0.043 | 0.043 | 0.043 | 0.7 | 0.9 |
-| bm25 | 0.712 | 0.761 | 0.618 | 0.644 | 7.5 | 14.6 |
-| semantic | 0.729 | 0.814 | 0.629 | 0.666 | 59.8 | 67.9 |
-| hybrid | 0.729 | 0.814 | 0.639 | 0.674 | 60.6 | 68.9 |
-| hybrid_bm25 | 0.775 | 0.834 | 0.665 | 0.698 | 69.5 | 81.3 |
+| text | 0.043 | 0.043 | 0.043 | 0.043 | 3.7 | 6.7 |
+| bm25 | 0.712 | 0.761 | 0.618 | 0.644 | 8.3 | 15.1 |
+| semantic | 0.729 | 0.814 | 0.629 | 0.666 | 66.3 | 79.1 |
+| hybrid | 0.729 | 0.814 | 0.639 | 0.674 | 69.9 | 80.5 |
+| hybrid_bm25 | 0.775 | 0.834 | 0.665 | 0.698 | 75.4 | 89.3 |
 
-BEIR SciFact test split: 300 queries with official relevance judgments over 5,183 abstracts, document-level metrics (a document's rank is its best chunk's rank). Revision `f4547e16f2`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T035029Z-quality-scifact-test/raw.jsonl](runs/20261222T035029Z-quality-scifact-test/raw.jsonl).
+BEIR SciFact test split: 300 queries with official relevance judgments over 5,183 documents, document-level metrics (a document's rank is its best chunk's rank). Revision `8cc7db0d3c`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T055145Z-quality-scifact-test/raw.jsonl](runs/20261222T055145Z-quality-scifact-test/raw.jsonl).
 <!-- /results:scifact -->
 
 Text mode's all-terms query almost never matches a full scientific claim. This
 is the only set where fusion clearly beats both of its inputs. The dataset is
 downloaded at run time (zip SHA-256 recorded in the run manifest) and never
 committed; license note in `evaluation/datasets.py`.
+
+Text and semantic latencies are a few milliseconds higher than in runs before
+`8cc7db0`, which plans every query with its real values instead of reusing a
+prepared plan (see NFCorpus below); relevance figures are unchanged.
+
+### NFCorpus: plain-language health questions against medical articles
+
+<!-- results:nfcorpus -->
+| Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|
+| text | 0.080 | 0.089 | 0.343 | 0.199 | 2.4 | 8.2 |
+| bm25 | 0.118 | 0.145 | 0.493 | 0.292 | 2.7 | 7.4 |
+| semantic | 0.108 | 0.147 | 0.485 | 0.301 | 51.5 | 62.1 |
+| hybrid | 0.128 | 0.166 | 0.555 | 0.342 | 54.1 | 65.6 |
+| hybrid_bm25 | 0.131 | 0.166 | 0.534 | 0.331 | 53.6 | 67.0 |
+
+BEIR NFCorpus test split: 323 queries with official relevance judgments over 3,633 documents, document-level metrics (a document's rank is its best chunk's rank). Revision `8cc7db0d3c`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T054837Z-quality-nfcorpus-test/raw.jsonl](runs/20261222T054837Z-quality-nfcorpus-test/raw.jsonl).
+<!-- /results:nfcorpus -->
+
+A different domain and a harder set: queries are short ("milk", or a video title
+such as "Anti-Angiogenesis: Cutting Off Tumor Supply Lines") and each has many
+judged documents, so Recall@10 is low for every mode. Hybrid fusion scored best
+(0.342); adding BM25 to it did not help here, unlike SciFact. NFCorpus judgments
+are graded (1 or 2); like the SciFact run, nDCG here counts every judged
+document as one hit, so the figures are not directly comparable with published
+graded nDCG. License: CC BY-SA 4.0 per the dataset card; downloaded at run time,
+never committed.
+
+The first NFCorpus run found a product bug: `text` and `hybrid` took about
+600 ms per query. psycopg prepares a statement after five runs, and PostgreSQL
+then switched to a generic plan that could not use the full-text index and
+recomputed the text vector of every passage (EXPLAIN ANALYZE on "milk": 20 ms
+custom plan, 594 ms generic). Connections now never prepare statements, which
+also protects the per-collection HNSW index; the run is kept with a NOTE.md, and
+a regression test checks that repeated searches leave no prepared statement.
 
 ## 5. Cold start
 
@@ -391,11 +512,39 @@ loss only; it says nothing about relevance.
 
 ![HNSW recall against exact search versus p50 latency](docs/results/hnsw-recall-vs-latency.svg)
 
-Not measured: sizes above 100,000 passages, concurrent queries, HNSW with
-filters that remove most rows, pgvector 0.8 iterative scans. The application
-keeps exact search on the request path; adopting HNSW would need an `ef_search`
-choice per collection size and a test with real documents (the synthetic corpus
-is probably harder for HNSW than real text, an untested hypothesis).
+### On real documents: SciFact with and without the index
+
+The synthetic set above measures approximation loss; the question for the
+application is whether answers change. The SciFact runs below use the same
+commit, data and queries; only `RECALLDB_HNSW_MIN_PASSAGES` differs (13,680
+passages, index on in the second run).
+
+<!-- results:hnsw-scifact -->
+| Mode | nDCG@10 exact | nDCG@10 HNSW | p50 ms exact | p50 ms HNSW | p95 ms exact | p95 ms HNSW |
+|---|---|---|---|---|---|---|
+| semantic | 0.666 | 0.666 | 62.9 | 26.7 | 73.8 | 40.7 |
+| hybrid | 0.674 | 0.674 | 66.4 | 31.1 | 76.6 | 44.5 |
+| hybrid_bm25 | 0.698 | 0.698 | 73.4 | 36.3 | 86.4 | 48.9 |
+
+BEIR SciFact, 300 queries, both runs on revision `8cc7db0d3c`. The HNSW run used the index on 900 of 900 quality queries (`ef_search` at least 200, raised to the candidate depth when that is larger) and gave the same nDCG@10 as exact search on 899 of them. Raw: [exact](runs/20261222T055538Z-quality-scifact-exact/raw.jsonl), [HNSW](runs/20261222T055911Z-quality-scifact-hnsw/raw.jsonl).
+<!-- /results:hnsw-scifact -->
+
+The one query that differs (1363, `hybrid_bm25`) scored higher with HNSW: two
+candidates with near-equal scores came back in a different order. An earlier
+pair of runs on `8f1a364` matched on all 900.
+
+What ships: a collection gets an HNSW index once it has 20,000 passages
+(`RECALLDB_HNSW_MIN_PASSAGES`, `off` disables it). Each search walks with
+`ef_search` of at least 200 (`RECALLDB_HNSW_EF_SEARCH`), raised to the number of
+candidates requested, because a walk returns at most `ef_search` rows. On the
+synthetic 100,000-passage set, `ef_search` 160 kept 0.9285 and 320 kept 0.9710
+of the exact top 10; 200 was not measured there. If a filtered walk (one release,
+say) returns fewer rows than asked, the search reruns exactly. Smaller
+collections stay exact because exact search is already fast there.
+
+Not measured: sizes above 100,000 passages, concurrent queries, real documents
+above SciFact's 13,680 passages, pgvector 0.8 iterative scans (CI uses 0.8.0 for
+tests only).
 
 ## 7. Evidence threshold
 
@@ -416,11 +565,12 @@ the wrong-release failures is what let a higher threshold pay off.
 | `runs/20261222T022529Z-scale-100000` | Stopped by hand after the review finding above (NOTE.md) |
 | `runs/20261222T0154*`, `runs/20261222T0156*`, `runs/20261222T0157*` | Earlier clean runs of the same scripts, superseded by the reruns after the review fixes; quality numbers were identical |
 | `runs/20261222T0315*`, `runs/20261222T0317*`, `runs/20261222T0319*` | First, single-pass version of the release-gap rule (NOTE.md) |
+| `runs/20261222T052421Z-quality-nfcorpus-test` | Latency inflated by the prepared-plan bug it found; relevance identical to the rerun (NOTE.md) |
 | Older `scale-*` and quality runs without a NOTE | Superseded by a newer run of the same name; kept for audit |
 
 ## Environment of the recorded runs
 
-Linux x86-64 container, AMD EPYC (model in each manifest), 4 logical CPUs,
+Linux x86-64 container, Intel Xeon (model in each manifest), 4 logical CPUs,
 16 GB RAM, Python 3.12, PostgreSQL 16.16 with pgvector 0.6.0 (Ubuntu
 packages), sentence-transformers 6.3.0, torch 2.16.0 on CPU. Docker was not
 available, so `compose.yaml` (pgvector 0.8.0 image) was not exercised for

@@ -1,0 +1,40 @@
+{
+  "questions": 96,
+  "unanswerable": 34,
+  "no_check": {
+    "threshold": -1000000000.0,
+    "errors": 19,
+    "false_answers": 17,
+    "missed": 2
+  },
+  "cross-encoder": {
+    "threshold": -7.339,
+    "errors": 16,
+    "false_answers": 13,
+    "missed": 3
+  },
+  "minilm-squad2": {
+    "threshold": -5.264432191848755,
+    "errors": 16,
+    "false_answers": 10,
+    "missed": 6
+  },
+  "roberta-base-squad2": {
+    "threshold": -1000000000.0,
+    "errors": 19,
+    "false_answers": 17,
+    "missed": 2
+  },
+  "deberta-v3-base-squad2": {
+    "threshold": -15.433668851852417,
+    "errors": 16,
+    "false_answers": 14,
+    "missed": 2
+  },
+  "cross-encoder-shipped": {
+    "threshold": -6.4495,
+    "errors": 16,
+    "false_answers": 11,
+    "missed": 5
+  }
+}

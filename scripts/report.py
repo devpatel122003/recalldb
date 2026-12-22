@@ -513,6 +513,48 @@ def blocks() -> dict[str, str]:
         out["scifact"] = scifact_table(d)
     if d := latest("quality-nfcorpus-test"):
         out["nfcorpus"] = scifact_table(d)
+    if d := latest("answerability-models"):
+        m, sm = load(d)
+        labels = {
+            "no_check": "No check",
+            "cross-encoder-shipped": "Cross-encoder, shipped threshold",
+            "cross-encoder": "Cross-encoder, best threshold",
+            **{k: f"`{v[0]}`, best threshold" for k, v in m["data"]["models"].items()},
+        }
+        rows = ["| Scorer | Errors | Unanswerable answered | Answerable refused |", "|---|---|---|---|"]
+        for k, label in labels.items():
+            v = sm[k]
+            rows.append(f"| {label} | {v['errors']} | {v['false_answers']}/{sm['unanswerable']} | {v['missed']} |")
+        raw = [json.loads(x) for x in (d / "raw.jsonl").open()]
+
+        def top(x, k):
+            return max(x[k]) if x[k] else None
+
+        both = None
+        ce_ts = [-1e9, *sorted({t for x in raw if (t := top(x, "cross-encoder")) is not None})]
+        qa_ts = [-1e9, *sorted({t for x in raw if (t := top(x, "deberta-v3-base-squad2")) is not None})]
+        for t1 in ce_ts:
+            for t2 in qa_ts:
+
+                def ok(x, t1=t1, t2=t2):
+                    c, q = top(x, "cross-encoder"), top(x, "deberta-v3-base-squad2")
+                    return c is not None and q is not None and c >= t1 and q >= t2
+
+                fa = sum(1 for x in raw if not x["answerable"] and ok(x))
+                mi = sum(1 for x in raw if x["answerable"] and not ok(x))
+                if both is None or fa + mi < both[0]:
+                    both = (fa + mi, fa, mi)
+        if both:
+            rows.append(
+                f"| Cross-encoder and DeBERTa both required, both thresholds best | {both[0]} | "
+                f"{both[1]}/{sm['unanswerable']} | {both[2]} |"
+            )
+        rows.append(
+            f"\n{sm['questions']} single-release questions, {sm['unanswerable']} unanswerable; the {m['data']['excluded_split']}"
+            f' split was left out. "Best threshold" is chosen on these same questions, so those rows are optimistic.'
+            f" Revision `{m['revision'][:10]}`. Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+        )
+        out["answerability-models"] = "\n".join(rows)
     if (e := latest("quality-scifact-exact")) and (h := latest("quality-scifact-hnsw")):
         out["hnsw-scifact"] = hnsw_table(e, h)
     return out

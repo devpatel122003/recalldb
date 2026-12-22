@@ -23,9 +23,9 @@ The project started as a small benchmark of text, semantic and hybrid search. Th
 | | |
 |---|---|
 | **Versioned ingestion** | Markdown, text, HTML and PDF files or ZIP archives. Every revision is stored with its full text. A reindex builds a new *generation* of passages and switches to it in one database update, so searches never see a half-built index and a crash leaves the old one serving. |
-| **Hybrid retrieval** | PostgreSQL full-text search, BM25, and MiniLM embeddings with pgvector, merged with reciprocal rank fusion. A cross-encoder reranker and query expansion are optional. Results can be filtered to one release. |
+| **Hybrid retrieval** | PostgreSQL full-text search, BM25, and MiniLM embeddings with pgvector, merged with reciprocal rank fusion. A cross-encoder reranker and query expansion are optional. Results can be filtered to one release. Collections past 20,000 passages get an HNSW vector index automatically, with an exact fallback. |
 | **Evidence-only answers** | Quotations with exact character offsets and line numbers, never generated text. Comparisons quote the sentence that changed in each release. If one side has no support, the answer lists it as missing. |
-| **Refusing to guess** | Three checks: a similarity threshold fitted on tuning questions; a *release-gap* rule (if a key word of the question appears only in another release of the page, the asked-about release doesn't have the answer); and a cross-encoder relevance check that reads question and passage together. |
+| **Refusing to guess** | Three checks: a similarity threshold fitted on tuning questions; a *release-gap* rule (if a key word of the question appears only in another release of the page, the asked-about release doesn't have the answer, unless that release says the same thing in other words, such as "acknowledgement" for "ack"); and a cross-encoder relevance check that reads question and passage together. |
 | **Checkable citations** | Every citation opens the stored document with the cited range highlighted. If the passage has changed since, the link returns 409 (stale) instead of showing different text. |
 | **Access control** | Grants are checked and filtered in SQL before ranking, so a passage you can't read is never scored, cached or cited. A collection you can't read gives the same 404 as one that doesn't exist. |
 | **API-key authentication** | Off for a local server; with `RECALLDB_AUTH=1` every API request needs a key, and the key decides who the caller is. Only a SHA-256 of each key is stored, and the server refuses to listen on a public address without auth. |
@@ -41,7 +41,7 @@ The project started as a small benchmark of text, semantic and hybrid search. Th
 All runs are on the default configuration (hybrid search, heading-based passages) unless noted. Hardware: 4-core Intel Xeon VM, PostgreSQL 16 with pgvector. The method, confounders and every configuration are in [BENCHMARKS.md](BENCHMARKS.md).
 
 <!-- results:headline -->
-On 23 held-out questions over versioned documents ([run](runs/20261222T040820Z-quality-versioned-held), [method](BENCHMARKS.md)), the default hybrid search put 24 of 24 judged passages in the top 10 and gave no answer to 1 of 19 answerable questions; 0 of the 4 questions with no answer in the requested release were still answered. On 21 probe questions committed before the cross-encoder relevance check existed ([before](runs/20261222T040201Z-quality-versioned-probe-before-coverage), [after](runs/20261222T040748Z-quality-versioned-probe)), that check changed answers to unanswerable questions from 10 of 11 to 8 of 11; missed answers went from 0 to 1. That threshold was fitted on the other splits, held included, so the held figures above are not a held-out test of abstention. On the public BEIR SciFact test set (300 queries, [run](runs/20261222T035029Z-quality-scifact-test)), the best nDCG@10 came from `hybrid_bm25` (0.698); embeddings alone scored 0.666 and BM25 alone 0.644.
+On 23 held-out questions over versioned documents ([run](runs/20261222T051343Z-quality-versioned-held), [method](BENCHMARKS.md)), the default hybrid search put 24 of 24 judged passages in the top 10 and gave no answer to 0 of 19 answerable questions; 0 of the 4 questions with no answer in the requested release were still answered. On 21 probe questions committed before the cross-encoder relevance check existed ([before](runs/20261222T040201Z-quality-versioned-probe-before-coverage), [after](runs/20261222T040748Z-quality-versioned-probe)), that check changed answers to unanswerable questions from 10 of 11 to 8 of 11; missed answers went from 0 to 1. That threshold was fitted on the other splits, held included, so the held figures above are not a held-out test of abstention. On the public BEIR SciFact test set (300 queries, [run](runs/20261222T055145Z-quality-scifact-test)), the best nDCG@10 came from `hybrid_bm25` (0.698); embeddings alone scored 0.666 and BM25 alone 0.644. On the public BEIR NFCorpus test set (323 queries, [run](runs/20261222T054837Z-quality-nfcorpus-test)), the best nDCG@10 came from `hybrid` (0.342); embeddings alone scored 0.301 and BM25 alone 0.292.
 <!-- /results:headline -->
 
 ### What changed, and the effect
@@ -50,6 +50,9 @@ On 23 held-out questions over versioned documents ([run](runs/20261222T040820Z-q
 |---|---|---|
 | Questions about a feature that only exists in another release were answered anyway ("dlq replay command" asked of v1, where only v2 has replay) | Release-gap rule | On 22 new questions committed **before** the rule was written, unanswerable questions that got an answer fell from **9 of 10 to 4 of 10**; missed answers stayed at 1 ([before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding), [after](runs/20261222T033528Z-quality-versioned-fresh)) |
 | Questions about things no document covers were answered from a page on the same topic | Cross-encoder relevance check | On 21 new questions committed before the code: **10 of 11 to 8 of 11** answered, one answerable question newly refused, **+13 ms** median per answer ([latency run](runs/20261222T041025Z-answer-latency)). A small gain, reported as one. |
+| The release-gap rule refused a valid v1 answer because v1 says "acknowledgement" where v2 says "ack" | Treat a short form or plural in a matching sentence as the same word | On 22 new questions committed before the code, missed answers went from 2 to 1, with unanswerable questions answered unchanged at 5 of 11. Across all 100 questions: one fewer miss, with one new miss each on two splits ([details](BENCHMARKS.md#wording-differences-between-releases)) |
+| Text and hybrid search took about **600 ms** per query on NFCorpus | Plan every query with its real values instead of reusing a prepared plan | PostgreSQL's reused generic plan skipped the full-text index after a few searches. NFCorpus text search: **600 ms to 2.4 ms** p50, hybrid **664 ms to 54 ms**, same relevance ([before](runs/20261222T052421Z-quality-nfcorpus-test), [after](runs/20261222T054837Z-quality-nfcorpus-test)) |
+| Every search scanned every vector | HNSW index for collections of 20,000+ passages | On SciFact (13,680 passages, index forced on): semantic search p50 **62.9 ms to 26.7 ms**, nDCG@10 identical on 899 of 900 query runs ([details](BENCHMARKS.md#on-real-documents-scifact-with-and-without-the-index)) |
 | The first user after a restart waited about 4 s for the model to load | Load models at server start | First search over HTTP: **4051 ms to 28 ms** (median of 3); the server becomes ready in 4.3 s instead of 0.4 s ([run](runs/20261222T032923Z-coldstart)) |
 | A Troubleshooting section copied into every page filled all 20 semantic candidate slots and hid the answer | Collapse identical passages | The comparison answer cites the changed line again; duplicates are listed once, with the other IDs kept |
 | The original benchmark showed semantic search at 208 ms p95 vs 37 ms for hybrid | Warm every mode, alternate the order | The gap was a one-time 4.1 s model load charged to whichever mode ran first. Warm p95: **7.0 ms** semantic, **8.1 ms** hybrid ([run](runs/20261222T033521Z-original-repro)) |
@@ -58,21 +61,24 @@ On 23 held-out questions over versioned documents ([run](runs/20261222T040820Z-q
 
 | Benchmark | Result |
 |---|---|
-| Version-aware held-out set (23 questions) | Hybrid: **24 of 24** judged passages in the top 10, Recall@10 1.0, nDCG@10 0.971, 18 of 18 answers cite the right passage |
+| Version-aware held-out set (23 questions) | Hybrid: **24 of 24** judged passages in the top 10, Recall@10 1.0, nDCG@10 0.971, 19 of 19 answers cite the right passage |
 | Original fixtures (21 questions) | Recall@5: text 0.412, semantic **1.0**, hybrid **1.0** |
 | BEIR SciFact, public (300 queries, 5,183 abstracts) | nDCG@10: BM25 0.644, semantic 0.666, hybrid 0.674, hybrid with BM25 **0.698** |
+| BEIR NFCorpus, public (323 health questions, 3,633 medical articles) | nDCG@10: BM25 0.292, semantic 0.301, hybrid **0.342**, hybrid with BM25 0.331 |
 
 ![Scatter plot of nDCG@10 against p50 latency for every configuration on the held-out version-aware set](docs/results/accuracy-vs-latency.svg)
 
-### Scale (100,000 synthetic passages)
+### Scale
 
-| | p50 | Recall of the exact top 10 |
-|---|---|---|
-| Exact vector search (what ships) | 69.5 ms | 1.0 |
-| HNSW index, `ef_search=80` | 3.3 ms | 0.8365 |
-| HNSW index, `ef_search=320` | 10.6 ms | 0.9710 |
+On real documents (SciFact, 13,680 passages, same commit and queries), the HNSW index cut search time by more than half without changing results:
 
-Indexing ran at about 180 passages per second on CPU with nothing cached. Exact search stays the default because at this size HNSW trades away too much recall for the latency it saves; see [BENCHMARKS.md](BENCHMARKS.md#6-exact-search-versus-hnsw-synthetic-load-not-relevance).
+| Mode | nDCG@10 exact / HNSW | p50 exact | p50 HNSW |
+|---|---|---|---|
+| semantic | 0.666 / 0.666 | 62.9 ms | 26.7 ms |
+| hybrid | 0.674 / 0.674 | 66.4 ms | 31.1 ms |
+| hybrid with BM25 | 0.698 / 0.698 | 73.4 ms | 36.3 ms |
+
+On 100,000 synthetic passages, exact search took 69.5 ms at the median. HNSW kept 0.9285 of the exact top 10 at `ef_search=160` (5.79 ms) and 0.9710 at 320 (10.63 ms). What ships: collections get the index at 20,000 passages and search with `ef_search` of at least 200, raised to the number of candidates requested; a filtered search that comes up short reruns exactly. Indexing ran at about 180 passages per second on CPU with nothing cached. Details in [BENCHMARKS.md](BENCHMARKS.md#6-exact-search-versus-hnsw-synthetic-load-not-relevance).
 
 ### How the numbers are kept honest
 
@@ -173,7 +179,7 @@ CI runs lint, type checks and the full test suite (with the hash test encoder) a
 ### Reproduce the results
 
 ```bash
-python -m evaluation.quality --dataset versioned --split held   # also: tune, fresh, probe
+python -m evaluation.quality --dataset versioned --split held   # also: tune, fresh, probe, probe2
 ```
 
 ```bash
@@ -188,7 +194,7 @@ python -m evaluation.answer_latency
 python scripts/report.py   # regenerates the tables in README.md and BENCHMARKS.md from runs/
 ```
 
-SciFact and the 100,000-passage scale runs are opt-in; the exact commands are in [BENCHMARKS.md](BENCHMARKS.md).
+The public benchmarks (SciFact, NFCorpus) download their data on request, and the 100,000-passage scale run takes about 12 minutes; the exact commands are in [BENCHMARKS.md](BENCHMARKS.md#reproduce).
 
 ### Cleanup
 
@@ -217,7 +223,7 @@ flowchart LR
 
 **Ingestion.** Each file is checked for type, size and archive limits, then parsed (PDFs in a separate process with time and memory limits; scanned PDFs are rejected with a reason). The full text of every revision is stored. A reindex writes a complete new generation of passages next to the one being served and switches to it by updating one row. Vectors for unchanged text come from a cache keyed by model revision and text hash, so only changed text is re-embedded. The [design note](docs/DESIGN.md) explains why this beats updating rows in place, and what it costs.
 
-**Retrieval.** Grants are checked first and the SQL filters by collection, generation and release before anything is ranked. Each ranking list fetches extra candidates and keeps one copy of identical passages. Reciprocal rank fusion adds `1/(60 + rank)` per list and breaks ties by passage ID, so results are deterministic.
+**Retrieval.** Grants are checked first and the SQL filters by collection, generation and release before anything is ranked. Each ranking list fetches extra candidates and keeps one copy of identical passages. Reciprocal rank fusion adds `1/(60 + rank)` per list and breaks ties by passage ID, so results are deterministic. Collections of 20,000 passages or more get a per-collection HNSW index after each reindex; smaller ones are scanned exactly. Queries are never run as reused prepared plans, because a generic plan cannot use the full-text index or a per-collection index.
 
 **Answers.** A passage counts as evidence when it matches every query term lexically or clears the semantic threshold (0.3133 for the pinned MiniLM, fitted on tuning questions only; [calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)). It is then rejected if a key term of the question appears only in another release of the same document. For a single-release question, the cross-encoder scores the top 3 remaining passages and the first above its fitted threshold is quoted ([calibration file](calibration/relevance-233902d25c440f23af6f7d6e94d2946bac0bee0a.json)). A comparison searches each release separately and prefers passages whose text differs between them.
 
@@ -238,9 +244,10 @@ docs/           design note, requirements, screenshots, result plots
 
 ## Limitations
 
-- **Questions about things no document covers are still usually answered** from a page on the same topic: 8 of 11 on the probe set, even with the relevance check. The cross-encoder was trained on web search relevance and rates "same subject" as relevant. The release-gap rule also refuses valid answers when releases word the same thing differently ("ack" versus "acknowledgement").
-- **Small authored evaluation sets** (20 + 46 documents, 30 + 78 questions) that test version handling, not general retrieval quality. SciFact is the only public benchmark.
-- **Exact vector search only.** HNSW is measured but not enabled.
+- **Questions about things no document covers are still usually answered** from a page on the same topic: 8 of 11 on the probe set, even with the relevance check. The cross-encoder was trained on web search relevance and rates "same subject" as relevant. Three question-answering models trained to say "no answer" did no better ([comparison](BENCHMARKS.md#question-answering-models-as-a-refusal-check-tried-not-shipped)); an LLM judge was not tried.
+- **The release-gap rule works on words.** Plurals and short forms are now handled, but a word shared by both releases with different meanings can still fool it: "metric" asked of v2 is refused because v1 has "metrics".
+- **Small authored evaluation sets** (20 + 56 documents, 30 + 100 questions) that test version handling, not general retrieval quality. Retrieval quality on public data comes from SciFact and NFCorpus.
+- **HNSW tested on real documents up to 13,680 passages** (SciFact). Beyond that the only evidence is the synthetic 100,000-passage set.
 - **No OCR**, and no URL crawling by design.
 
 ## Documentation
@@ -255,5 +262,5 @@ docs/           design note, requirements, screenshots, result plots
 - Embeddings: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned revision `c9745ed1`.
 - Reranker and relevance check: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (Apache-2.0), pinned revision `233902d2`.
 - Vector search: [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL.
-- Public benchmark: SciFact (Wadden et al., 2020) through BEIR (Thakur et al., 2021), downloaded at run time and not redistributed.
+- Public benchmarks: SciFact (Wadden et al., 2020) and NFCorpus (Boteva et al., 2016) through BEIR (Thakur et al., 2021), downloaded at run time and not redistributed.
 - The fixture documents and questions were written for this repository and describe fictional software.
