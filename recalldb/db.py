@@ -135,6 +135,11 @@ _schema_ready: set[str] = set()
 def connect(autocommit: bool = False) -> psycopg.Connection:
     url = config.database_url()
     db = psycopg.connect(url, autocommit=autocommit)
+    # No server-side prepared statements. After a few runs PostgreSQL may switch a prepared
+    # query to a generic plan that cannot use the full-text index or a collection's partial
+    # HNSW index (both depend on the actual values): measured on NFCorpus, the text query went
+    # from 20 ms to 594 ms. Planning each query costs about a millisecond.
+    db.prepare_threshold = None
     if url not in _schema_ready:
         with psycopg.connect(url, autocommit=True) as setup:
             # Advisory lock so concurrent first connections do not race on DDL.

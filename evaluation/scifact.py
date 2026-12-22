@@ -29,6 +29,7 @@ from recalldb import api, config, encoders, indexing, retrieval, vectorindex
 from recalldb.retrieval import Query
 
 NAMES = {"scifact": "BEIR SciFact", "nfcorpus": "BEIR NFCorpus"}
+OFFICIAL_QUERIES = {"scifact": 300, "nfcorpus": 323}  # test-split queries with judgments
 
 
 def ranked_docs(hits: list[dict]) -> list[dict]:
@@ -139,7 +140,10 @@ def main(argv=None) -> int:
         summary["configs"][mode]["latency_ms"] = latency_stats(lat[mode])
     run.finish(
         summary,
-        {"official_test_queries_300": len(queries) == 300, "all_modes_scored": len(summary["configs"]) == len(modes)},
+        {
+            "official_test_query_count": len(queries) == OFFICIAL_QUERIES[a.dataset],
+            "all_modes_scored": len(summary["configs"]) == len(modes),
+        },
     )
     for mode, c in summary["configs"].items():
         print(

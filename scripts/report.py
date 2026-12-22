@@ -183,8 +183,8 @@ def scifact_table(d: Path) -> str:
         )
     rows.append("")
     rows.append(
-        f"BEIR SciFact test split: {s['queries']} queries with official relevance judgments over "
-        f"{s['documents']:,} abstracts, document-level metrics (a document's rank is its best chunk's rank). "
+        f"{m['data']['dataset']} test split: {s['queries']} queries with official relevance judgments over "
+        f"{s['documents']:,} documents, document-level metrics (a document's rank is its best chunk's rank). "
         f"{provenance(m)} Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
     )
     return "\n".join(rows)
@@ -279,7 +279,43 @@ def plot_hnsw(dirs: list[Path], out: Path) -> None:
     plt.close(fig)
 
 
-def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) -> str:
+def hnsw_table(exact: Path, hnsw: Path) -> str:
+    """The same public benchmark with and without the HNSW index, on one commit."""
+    (me, se), (mh, sh) = load(exact), load(hnsw)
+    rows = [
+        "| Mode | nDCG@10 exact | nDCG@10 HNSW | p50 ms exact | p50 ms HNSW | p95 ms exact | p95 ms HNSW |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for name, c in se["configs"].items():
+        h = sh["configs"][name]
+        rows.append(
+            f"| {name} | {fmt(c['ndcg10'])} | {fmt(h['ndcg10'])} | {fmt(c['latency_ms'].get('p50'), 1)} | "
+            f"{fmt(h['latency_ms'].get('p50'), 1)} | {fmt(c['latency_ms'].get('p95'), 1)} | "
+            f"{fmt(h['latency_ms'].get('p95'), 1)} |"
+        )
+
+    def quality(d: Path) -> list[dict]:
+        return [x for x in map(json.loads, (d / "raw.jsonl").open()) if x.get("kind") == "quality"]
+
+    q, qe = quality(hnsw), quality(exact)
+    used = sum(1 for x in q if x.get("hnsw"))
+    same = sum(
+        1
+        for x, y in zip(qe, q, strict=True)
+        if (x["qid"], x["config"]) == (y["qid"], y["config"]) and x["ndcg10"] == y["ndcg10"]
+    )
+    vi = mh["settings"]["vector_index"]
+    rows.append("")
+    rows.append(
+        f"{me['data']['dataset']}, {se['queries']} queries, both runs on revision `{me['revision'][:10]}`. The HNSW run "
+        f"used the index on {used} of {len(q)} quality queries (`ef_search` at least {vi['hnsw_ef_search']}, raised to "
+        f"the candidate depth when that is larger) and gave the same nDCG@10 as exact search on {same} of them. "
+        f"Raw: [exact]({rel(exact)}/raw.jsonl), [HNSW]({rel(hnsw)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def headline(d: Path, sci: list[Path], fresh: tuple[Path, Path] | None = None) -> str:
     """The README summary paragraph, computed from raw rows so no number is typed by hand."""
     m, s = load(d)
     cfg = "hybrid/heading"
@@ -317,14 +353,14 @@ def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) 
             " That threshold was fitted on the other splits, held included, so the held figures above"
             " are not a held-out test of abstention."
         )
-    if sci:
-        _, ss = load(sci)
+    for pub in sci:
+        ms, ss = load(pub)
         c = ss["configs"]
         best = max(c, key=lambda k: c[k]["ndcg10"])
         text += (
-            f" On the public BEIR SciFact test set ({ss['queries']} queries, [run]({rel(sci)})), the best nDCG@10 came "
-            f"from `{best}` ({c[best]['ndcg10']:.3f}); embeddings alone scored {c['semantic']['ndcg10']:.3f} and "
-            f"BM25 alone {c['bm25']['ndcg10']:.3f}."
+            f" On the public {ms['data']['dataset']} test set ({ss['queries']} queries, [run]({rel(pub)})), the best "
+            f"nDCG@10 came from `{best}` ({c[best]['ndcg10']:.3f}); embeddings alone scored "
+            f"{c['semantic']['ndcg10']:.3f} and BM25 alone {c['bm25']['ndcg10']:.3f}."
         )
     return text
 
@@ -415,6 +451,7 @@ def blocks() -> dict[str, str]:
     for block, tag, splits in (
         ("abstention", "before-grounding", ("fresh", "held")),
         ("relevance", "before-coverage", ("probe", "fresh", "held", "tune")),
+        ("rewording", "before-answerability", ("probe2", "probe", "fresh", "held", "tune")),
     ):
         pairs = []
         for split in splits:
@@ -426,7 +463,11 @@ def blocks() -> dict[str, str]:
     if d := latest("quality-versioned-held"):
         pb = sorted(RUNS.glob("*-quality-versioned-probe-before-coverage"))
         pa = same_corpus_after(pb[-1], "quality-versioned-probe") if pb else None
-        out["headline"] = headline(d, latest("quality-scifact-test"), (pb[-1], pa) if pb and pa else None)
+        out["headline"] = headline(
+            d,
+            [x for x in (latest("quality-scifact-test"), latest("quality-nfcorpus-test")) if x],
+            (pb[-1], pa) if pb and pa else None,
+        )
     if d := latest("original-repro"):
         out["original"] = original_table(d)
     if d := latest("quality-versioned-held"):
@@ -470,6 +511,10 @@ def blocks() -> dict[str, str]:
             out[n] = scale_table(d)
     if d := latest("quality-scifact-test"):
         out["scifact"] = scifact_table(d)
+    if d := latest("quality-nfcorpus-test"):
+        out["nfcorpus"] = scifact_table(d)
+    if (e := latest("quality-scifact-exact")) and (h := latest("quality-scifact-hnsw")):
+        out["hnsw-scifact"] = hnsw_table(e, h)
     return out
 
 

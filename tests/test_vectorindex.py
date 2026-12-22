@@ -73,3 +73,16 @@ def test_the_index_is_dropped_when_a_collection_shrinks_below_the_threshold(hash
     indexing.delete_document(name, "retry_limit", "v1")
     indexing.reindex(name, hash_encoder)
     assert not vectorindex.has_index(name)
+
+
+def test_repeated_searches_are_planned_with_their_real_values(hash_encoder, monkeypatch):
+    """No server-side prepared statements: a generic plan cannot use the full-text index or a
+    collection's partial HNSW index, so a server slowed down after its first few searches."""
+    monkeypatch.setenv("RECALLDB_HNSW_MIN_PASSAGES", "10")
+    name = unique("repeat")
+    _ingest(name, hash_encoder)
+    for mode in ("text", "semantic"):
+        for i in range(12):
+            retrieval.RESULTS.clear()
+            retrieval.search(Query(query=f"retry attempts {i}", collection=name, mode=mode), "demo", hash_encoder)
+    assert reader().execute("select count(*) from pg_prepared_statements").fetchone()[0] == 0
