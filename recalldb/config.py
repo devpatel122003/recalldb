@@ -66,6 +66,11 @@ def encoder_name() -> str:
     return os.getenv("RECALLDB_ENCODER", "minilm")
 
 
+def auth_enabled() -> bool:
+    """Require an API key on every API request (see auth.py)."""
+    return os.getenv("RECALLDB_AUTH", "0") == "1"
+
+
 def warm_on_start() -> bool:
     """Load the embedding model at server start (see api.lifespan)."""
     return os.getenv("RECALLDB_WARM", "0") == "1"

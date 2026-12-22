@@ -7,6 +7,8 @@ Original contracts kept unchanged (fields are only added):
 
 Workspace endpoints live under /api. Every endpoint resolves the principal from
 the X-RecallDB-Principal header and calls access.require before reading data.
+With RECALLDB_AUTH=1, auth.AuthMiddleware sets that header from a verified API
+key and discards whatever the client sent.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import access, config, encoders, evidence, indexing, retrieval
+from . import access, auth, config, encoders, evidence, indexing, retrieval
 from .db import connect, one, reader
 from .encoders import ModelUnavailable
 from .retrieval import Query
@@ -111,6 +113,8 @@ async def _too_large(scope, receive, send) -> None:
 
 
 app.add_middleware(UploadLimit)
+# Added last, so it runs first: an unauthenticated upload is refused before it is read.
+app.add_middleware(auth.AuthMiddleware)
 
 
 # One ingestion worker: uploads are parsed and embedded one at a time, which bounds
@@ -391,6 +395,7 @@ def me(x_principal: str | None = Principal) -> dict:
     )
     return {
         "principal": principal,
+        "auth": config.auth_enabled(),
         "collections": [
             dict(name=r[0], generation=r[1], chunker=r[2], chunks=r[3], versions=sorted(r[4])) for r in rows
         ],

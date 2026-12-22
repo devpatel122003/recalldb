@@ -15,8 +15,11 @@
     <p class="tag">Versioned document search with checkable citations</p>
   </div>
   <form class="who" id="who" aria-label="Workspace settings">
-    <label>Local principal
+    <label id="principal-row">Local principal
       <input id="principal" name="principal" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9_\-]{0,31}" required>
+    </label>
+    <label id="key-row" hidden>API key
+      <input id="apikey" name="apikey" type="password" autocomplete="off" spellcheck="false">
     </label>
     <label>Collection
       <select id="collection" name="collection"></select>
@@ -118,7 +121,7 @@
 </aside>
 
 <footer class="foot">
-  <p>Local principals simulate access rules; this demo has no login. Answers are extracted quotations, never generated text.</p>
+  <p>On a local server, principals simulate access rules; a shared server asks for an API key. Answers are extracted quotations, never generated text.</p>
 </footer>
 <script src="/static/app.js"></script>
 </body>

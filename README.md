@@ -28,6 +28,7 @@ The project started as a small benchmark of text, semantic and hybrid search. Th
 | **Refusing to guess** | Three checks: a similarity threshold fitted on tuning questions; a *release-gap* rule (if a key word of the question appears only in another release of the page, the asked-about release doesn't have the answer); and a cross-encoder relevance check that reads question and passage together. |
 | **Checkable citations** | Every citation opens the stored document with the cited range highlighted. If the passage has changed since, the link returns 409 (stale) instead of showing different text. |
 | **Access control** | Grants are checked and filtered in SQL before ranking, so a passage you can't read is never scored, cached or cited. A collection you can't read gives the same 404 as one that doesn't exist. |
+| **API-key authentication** | Off for a local server; with `RECALLDB_AUTH=1` every API request needs a key, and the key decides who the caller is. Only a SHA-256 of each key is stored, and the server refuses to listen on a public address without auth. |
 | **Workspace UI** | Search, version compare, document library with job progress and failure reasons, a per-stage latency breakdown, and the three ranking lists side by side so you can see why a passage ranked where it did. Keyboard accessible, works at 390 px width and 200% zoom, dark mode. |
 
 <p>
@@ -135,6 +136,24 @@ Search modes: `text`, `bm25`, `semantic`, `hybrid` (default), `hybrid_bm25`; add
 
 To run without PyTorch (tests and plumbing only, scores are meaningless): `pip install -r requirements/test.txt` and `export RECALLDB_ENCODER=hash`.
 
+### Running on a shared server
+
+A local server trusts the `X-RecallDB-Principal` header, which is fine on 127.0.0.1 and nowhere else. To serve other people, turn on API keys:
+
+```bash
+export RECALLDB_AUTH=1
+```
+
+```bash
+python -m recalldb keys create --principal alice --label laptop   # prints the key once
+```
+
+```bash
+python -m recalldb serve --host 0.0.0.0 --port 8000
+```
+
+Clients send `Authorization: Bearer <key>`; the workspace asks for the key and keeps it only for the browser tab. `python -m recalldb keys list` shows key prefixes and `python -m recalldb keys revoke <prefix>` disables one on the next request. Without `RECALLDB_AUTH=1`, `serve` refuses any non-loopback address. Put the server behind HTTPS (a reverse proxy) so keys are not sent in clear text.
+
 ### Tests
 
 ```bash
@@ -207,7 +226,7 @@ flowchart LR
 ## Project layout
 
 ```
-recalldb/       the application: ingestion, retrieval, evidence, API, CLI, static UI
+recalldb/       the application: ingestion, retrieval, evidence, auth, API, CLI, static UI
 evaluation/     datasets, metrics, benchmark scripts, calibration
 fixtures/       the authored test documents (fictional software)
 runs/           every logged benchmark run: manifest, raw JSONL, summary
@@ -220,7 +239,6 @@ docs/           design note, requirements, screenshots, result plots
 ## Limitations
 
 - **Questions about things no document covers are still usually answered** from a page on the same topic: 8 of 11 on the probe set, even with the relevance check. The cross-encoder was trained on web search relevance and rates "same subject" as relevant. The release-gap rule also refuses valid answers when releases word the same thing differently ("ack" versus "acknowledgement").
-- **No authentication.** Principals are a request header for local use. Don't expose the server beyond localhost.
 - **Small authored evaluation sets** (20 + 46 documents, 30 + 78 questions) that test version handling, not general retrieval quality. SciFact is the only public benchmark.
 - **Exact vector search only.** HNSW is measured but not enabled.
 - **No OCR**, and no URL crawling by design.

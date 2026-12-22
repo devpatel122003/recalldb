@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import access, config, encoders, indexing
+from . import access, auth, config, encoders, indexing
 from .sources import SourceError, classify, read_archive, read_folder
 
 
@@ -46,6 +46,14 @@ def main(argv: list[str] | None = None) -> int:
     ls.add_argument("--include-retired", action="store_true")
     m = sub.add_parser("models", help="explicitly download pinned model weights")
     m.add_argument("action", choices=["download", "status"])
+    k = sub.add_parser("keys", help="API keys for RECALLDB_AUTH=1")
+    ksub = k.add_subparsers(dest="action", required=True)
+    kc = ksub.add_parser("create")
+    kc.add_argument("--principal", required=True)
+    kc.add_argument("--label", default="")
+    ksub.add_parser("list")
+    kr = ksub.add_parser("revoke")
+    kr.add_argument("prefix", help="the first characters of the key, as `keys list` shows them")
     s = sub.add_parser("serve")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8000)
@@ -91,8 +99,27 @@ def main(argv: list[str] | None = None) -> int:
                     print(kind, "available")
                 except encoders.ModelUnavailable as exc:
                     print(kind, "missing:", exc)
+    elif a.cmd == "keys":
+        if a.action == "create":
+            print(auth.create_key(a.principal, a.label))
+            print("Shown once. Send it as `Authorization: Bearer <key>`.", file=sys.stderr)
+        elif a.action == "list":
+            for row in auth.list_keys():
+                print(json.dumps(row, default=str))
+        else:
+            n = auth.revoke_key(a.prefix)
+            print(json.dumps({"revoked": n}))
+            return 0 if n else 1
     elif a.cmd == "serve":
         import uvicorn
+
+        if not auth.is_loopback(a.host) and not config.auth_enabled():
+            print(
+                f"refusing to listen on {a.host} without authentication: set RECALLDB_AUTH=1 and create keys "
+                "with `python -m recalldb keys create --principal <name>`",
+                file=sys.stderr,
+            )
+            return 2
 
         os.environ.setdefault("RECALLDB_WARM", "1")  # set RECALLDB_WARM=0 for a fast start
         uvicorn.run("recalldb.api:app", host=a.host, port=a.port)

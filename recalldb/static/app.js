@@ -16,12 +16,14 @@ const el = (tag, attrs = {}, ...kids) => {
   return n;
 };
 
-const state = { principal: localStorage.getItem("principal") || "demo", collection: "", me: null, status: null, lastQuery: "", opener: null, polling: null };
+const state = { principal: localStorage.getItem("principal") || "demo", key: sessionStorage.getItem("apikey") || "", collection: "", me: null, status: null, lastQuery: "", opener: null, polling: null };
 
 function say(msg) { $("#status-line").textContent = msg; }
 
 async function api(path, opts = {}) {
-  const headers = Object.assign({ "X-RecallDB-Principal": state.principal }, opts.headers || {});
+  // With a key the server decides the principal; the key lives only for this browser tab.
+  const auth = state.key ? { Authorization: `Bearer ${state.key}` } : { "X-RecallDB-Principal": state.principal };
+  const headers = Object.assign(auth, opts.headers || {});
   if (opts.json !== undefined) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(opts.json); }
   const r = await fetch(path, Object.assign({}, opts, { headers }));
   let data = null;
@@ -30,7 +32,9 @@ async function api(path, opts = {}) {
   if (!r.ok) {
     let detail = data && data.detail !== undefined ? data.detail : data && data.reason ? data.reason : r.statusText;
     if (Array.isArray(detail)) detail = detail.map((d) => `${(d.loc || []).slice(1).join(".")}: ${d.msg}`).join("; ");
-    const err = new Error(r.status === 404 ? `Not found, or not shared with principal "${state.principal}".` : String(detail));
+    if (r.status === 401) showKeyField();
+    const err = new Error(r.status === 404 ? `Not found, or not shared with principal "${state.principal}".`
+      : r.status === 401 ? "This server needs an API key. Enter it above." : String(detail));
     err.status = r.status;
     throw err;
   }
@@ -44,12 +48,19 @@ function errorBox(target, err, retry) {
 }
 
 // ---------- setup ----------
+function showKeyField() {
+  $("#key-row").hidden = false;
+  $("#principal").readOnly = true;
+}
+
 async function loadContext() {
   $("#principal").value = state.principal;
   try {
     const [me, status] = await Promise.all([api("/api/me"), api("/api/status")]);
     state.me = me; state.status = status;
   } catch (err) { say(err.message); return; }
+  say("");
+  if (state.me.auth) { showKeyField(); state.principal = state.me.principal; $("#principal").value = state.principal; }
   const sel = $("#collection");
   const prev = state.collection;
   sel.replaceChildren(...state.me.collections.map((c) => el("option", { value: c.name, text: `${c.name} (${c.chunks} passages)` })));
@@ -346,6 +357,11 @@ $("#collection").addEventListener("change", (e) => { state.collection = e.target
 $("#principal").addEventListener("change", async (e) => {
   if (!e.target.checkValidity()) { say("Principal names use lowercase letters, digits, _ and -."); return; }
   state.principal = e.target.value; localStorage.setItem("principal", state.principal);
+  await loadContext(); route();
+});
+$("#apikey").value = state.key;
+$("#apikey").addEventListener("change", async (e) => {
+  state.key = e.target.value.trim(); sessionStorage.setItem("apikey", state.key);
   await loadContext(); route();
 });
 window.addEventListener("hashchange", route);

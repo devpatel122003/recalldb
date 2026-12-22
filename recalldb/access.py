@@ -1,7 +1,9 @@
 """Collection-level access for local principals.
 
-This is not authentication. The principal comes from the `X-RecallDB-Principal`
-header (default `demo`) so two local users can be simulated. What it does
+By default the principal comes from the `X-RecallDB-Principal` header (default
+`demo`), so two local users can be simulated on a loopback-only server. With
+`RECALLDB_AUTH=1` the header is set by `auth.AuthMiddleware` from a verified API
+key instead, and the client cannot choose it. What it does
 guarantee is that every read path asks `require()` before touching chunks, and
 that a collection the caller cannot read looks exactly like one that does not
 exist (same 404), so names and passages do not leak.

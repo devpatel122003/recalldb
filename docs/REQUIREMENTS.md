@@ -24,6 +24,7 @@ answer. When the evidence is missing, say so instead of answering.
 | F13 | A passage is not evidence when a key term of the question appears in another release of its document but not in its own; the reason names the term and release. Identical passages are listed once with the others named. | `test_release_gap_*`, `test_identical_boilerplate_does_not_crowd_out_the_answer` |
 | F14 | `python -m recalldb serve` loads the embedding model before accepting requests unless `RECALLDB_WARM=0`. | `test_server_warms_the_encoder_at_start` |
 | F15 | A single-release answer cites only a passage whose cross-encoder relevance score is at or above the fitted threshold; the refusal reason gives the best score. Comparisons are not checked. | `test_relevance_check_*` |
+| F16 | With `RECALLDB_AUTH=1` every API request needs a valid, unrevoked key; the key sets the principal and a client-sent principal header is ignored. Only key hashes are stored. `serve` refuses a non-loopback address without auth. | `tests/test_auth.py` |
 | F10 | Every citation opens the exact source span; a citation whose passage has since changed is reported as stale. | `test_citation_opens_exact_passage`, `test_stale_citation_detected` |
 | F11 | Two local principals with disjoint collections cannot read, rank, cite, give feedback on or even detect each other's documents. | `tests/test_access.py` |
 | F12 | No external API key. Model weights download only on explicit request; missing weights produce a clear error. | `test_absent_reranker_weights_give_clear_503`, `test_absent_embedding_weights` |
@@ -38,4 +39,4 @@ answer. When the evidence is missing, say so instead of answering.
 
 ## Out of scope
 
-Hosted generation, authentication (principals are simulated), OCR, crawling remote URLs, multi-node deployment.
+Hosted generation, user accounts and single sign-on (API keys only), OCR, crawling remote URLs, multi-node deployment.

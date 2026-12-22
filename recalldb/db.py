@@ -109,6 +109,14 @@ create table if not exists jobs(
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create table if not exists api_keys(
+  key_hash text primary key,
+  key_prefix text not null,
+  principal text not null,
+  label text not null default '',
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz
+);
 create table if not exists feedback(
   id bigserial primary key,
   principal text not null,
