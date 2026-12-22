@@ -306,14 +306,13 @@ def headline(d: Path, sci: Path | None, fresh: tuple[Path, Path] | None = None) 
         ub = [b[k] for k in common if not b[k]["answerable"]]
         ua = [a[k] for k in common if not a[k]["answerable"]]
         text += (
-            f" On {len(common)} fresh questions written and committed before the release-gap rule existed "
-            f"([before]({rel(fresh[0])}), [after]({rel(fresh[1])})), that rule cut answers to unanswerable "
+            f" On {len(common)} probe questions committed before the cross-encoder relevance check existed "
+            f"([before]({rel(fresh[0])}), [after]({rel(fresh[1])})), that check changed answers to unanswerable "
             f"questions from {sum(r['answered'] for r in ub)} of {len(ub)} to {sum(r['answered'] for r in ua)} "
             f"of {len(ua)}; "
         )
         mb, ma = sum(b[k]["missed"] for k in common), sum(a[k]["missed"] for k in common)
-        text += f"missed answers stayed at {ma}. " if mb == ma else f"missed answers went from {mb} to {ma}. "
-        text += "Questions about something that exists nowhere in the corpus remain the weak part."
+        text += f"missed answers stayed at {ma}." if mb == ma else f"missed answers went from {mb} to {ma}."
     if sci:
         _, ss = load(sci)
         c = ss["configs"]
@@ -380,7 +379,7 @@ def _per_query(d: Path, cfg: str) -> dict[tuple, dict]:
 
 
 def abstention_table(pairs: list[tuple[str, Path, Path]]) -> str:
-    """Before/after the release-gap rule on questions labelled the same in both runs."""
+    """Before/after one abstention rule on questions labelled the same in both runs."""
     rows = [
         "| Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |",
         "|---|---|---|---|---|---|---|",
@@ -409,17 +408,21 @@ def blocks() -> dict[str, str]:
     before = [d for d in sorted(RUNS.glob("*-quality-versioned-held-before-fixes")) if (d / "summary.json").exists()]
     if before and (after := same_corpus_after(before[-1], "quality-versioned-held")):
         out["fixes"] = fixes_table(before[-1], after)
-    pairs = []
-    for split in ("fresh", "held"):
-        b = sorted(RUNS.glob(f"*-quality-versioned-{split}-before-grounding"))
-        if b and (a := latest(f"quality-versioned-{split}")):
-            pairs.append((split, b[-1], a))
-    if pairs:
-        out["abstention"] = abstention_table(pairs)
+    for block, tag, splits in (
+        ("abstention", "before-grounding", ("fresh", "held")),
+        ("relevance", "before-coverage", ("probe", "fresh", "held", "tune")),
+    ):
+        pairs = []
+        for split in splits:
+            b = sorted(RUNS.glob(f"*-quality-versioned-{split}-{tag}"))
+            if b and (a := same_corpus_after(b[-1], f"quality-versioned-{split}")):
+                pairs.append((split, b[-1], a))
+        if pairs:
+            out[block] = abstention_table(pairs)
     if d := latest("quality-versioned-held"):
-        fb = sorted(RUNS.glob("*-quality-versioned-fresh-before-grounding"))
-        fa = latest("quality-versioned-fresh")
-        out["headline"] = headline(d, latest("quality-scifact-test"), (fb[-1], fa) if fb and fa else None)
+        pb = sorted(RUNS.glob("*-quality-versioned-probe-before-coverage"))
+        pa = same_corpus_after(pb[-1], "quality-versioned-probe") if pb else None
+        out["headline"] = headline(d, latest("quality-scifact-test"), (pb[-1], pa) if pb and pa else None)
     if d := latest("original-repro"):
         out["original"] = original_table(d)
     if d := latest("quality-versioned-held"):
