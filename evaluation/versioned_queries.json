@@ -1,9 +1,161 @@
 [
  {
-  "family": "webhooks",
+  "family": "retention",
   "split": "held",
   "kind": "compare",
-  "query": "what changed in webhook signing between v1 and v2",
+  "query": "compare tiered storage between v2 and v3",
+  "version": null,
+  "versions": [
+   "v2",
+   "v3"
+  ],
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v2",
+    "quote": "segments older than 6 hours"
+   },
+   {
+    "doc": "retention",
+    "version": "v3",
+    "quote": "segments older than 2 hours"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "error-codes",
+  "split": "tune",
+  "kind": "wrong",
+  "query": "what does E4013 mean",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "compaction",
+  "split": "held",
+  "kind": "version",
+  "query": "when does compaction run",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "compaction",
+    "version": "v1",
+    "quote": "nightly at 02:00"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "audit-log",
+  "split": "fresh",
+  "kind": "wrong",
+  "query": "audit record signing key",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "none",
+  "query": "how do I reset a forgotten dashboard password",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "webhooks",
+  "split": "held",
+  "kind": "none",
+  "query": "how many webhook endpoints can a tenant register",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "dead-letter",
+  "split": "held",
+  "kind": "wrong",
+  "query": "harbor dlq replay command",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "client-sdk",
+  "split": "fresh",
+  "kind": "none",
+  "query": "is there a Rust client",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "client-sdk",
+  "split": "fresh",
+  "kind": "wrong",
+  "query": "Java client",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "audit-log",
+  "split": "fresh",
+  "kind": "none",
+  "query": "can audit logs be exported to a SIEM",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "quotas",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "how many messages per second can one customer send",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "quotas",
+    "version": "v1",
+    "quote": "publish 1000 messages per second"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "replication",
+  "split": "fresh",
+  "kind": "paraphrase",
+  "query": "when is a write considered durable",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "replication",
+    "version": "v2",
+    "quote": "a majority of replicas have stored it"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "audit-log",
+  "split": "fresh",
+  "kind": "compare",
+  "query": "what changed in audit retention between v1 and v2",
   "version": null,
   "versions": [
    "v1",
@@ -11,17 +163,85 @@
   ],
   "relevant": [
    {
-    "doc": "webhooks",
+    "doc": "audit-log",
     "version": "v1",
-    "quote": "HMAC-SHA1 of the body"
+    "quote": "Audit records are kept for 30 days."
    },
    {
-    "doc": "webhooks",
+    "doc": "audit-log",
     "version": "v2",
-    "quote": "HMAC-SHA256 of the body"
+    "quote": "Audit records are kept for 400 days."
    }
   ],
   "answerable": true
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "version",
+  "query": "how long are acknowledged messages kept",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v1",
+    "quote": "retention_hours = 24"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "storage-tiering",
+  "split": "fresh",
+  "kind": "wrong",
+  "query": "tiered segment read cache size",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "after what age do segments go to object storage",
+  "version": "v3",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v3",
+    "quote": "segments older than 2 hours move to object storage"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retry-policy",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how many times does a producer try again after a temporary publish failure",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retry-policy",
+    "version": "v1",
+    "quote": "The default is 3."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "wrong",
+  "query": "tiered storage segment age",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
  },
  {
   "family": "retry-policy",
@@ -40,6 +260,38 @@
   "answerable": true
  },
  {
+  "family": "consumer-groups",
+  "split": "fresh",
+  "kind": "paraphrase",
+  "query": "how long can a consumer go silent before it is dropped",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "consumer-groups",
+    "version": "v2",
+    "quote": "The default is 45 s."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "error-codes",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "E4013",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "error-codes",
+    "version": "v2",
+    "quote": "E4013 when a lease is revoked by an operator"
+   }
+  ],
+  "answerable": true
+ },
+ {
   "family": "tls",
   "split": "tune",
   "kind": "none",
@@ -50,44 +302,94 @@
   "answerable": false
  },
  {
-  "family": "webhooks",
+  "family": "schema-registry",
+  "split": "fresh",
+  "kind": "wrong",
+  "query": "HARBOR_SCHEMA_MODE",
+  "version": "v2",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "schema-registry",
+  "split": "fresh",
+  "kind": "version",
+  "query": "schema compatibility mode setting",
+  "version": "v3",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "schema-registry",
+    "version": "v3",
+    "quote": "Set HARBOR_SCHEMA_MODE=full"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "metrics-faq",
   "split": "held",
+  "kind": "paraphrase",
+  "query": "where do operators upgrading from 0.9 find the metrics copy",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "metrics-faq",
+    "version": "v1",
+    "quote": "This FAQ copy is kept"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "consumer-groups",
+  "split": "fresh",
+  "kind": "identifier",
+  "query": "HARBOR_GROUP_SESSION_TIMEOUT default",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "consumer-groups",
+    "version": "v1",
+    "quote": "The default is 10 s."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "storage-tiering",
+  "split": "fresh",
   "kind": "none",
-  "query": "how many webhook endpoints can a tenant register",
+  "query": "which object storage providers are supported",
   "version": null,
   "versions": null,
   "relevant": [],
   "answerable": false
  },
  {
-  "family": "ack-modes",
-  "split": "held",
-  "kind": "compare",
-  "query": "compare --legacy-ack between v1 and v2",
-  "version": null,
-  "versions": [
-   "v1",
-   "v2"
-  ],
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how long does a login credential stay valid",
+  "version": "v1",
+  "versions": null,
   "relevant": [
    {
-    "doc": "ack-modes",
+    "doc": "auth-tokens",
     "version": "v1",
-    "quote": "The --legacy-ack flag restores"
-   },
-   {
-    "doc": "ack-modes",
-    "version": "v2",
-    "quote": "The --legacy-ack flag was removed."
+    "quote": "valid for 12 hours"
    }
   ],
   "answerable": true
  },
  {
-  "family": "metrics",
-  "split": "held",
+  "family": "consumer-groups",
+  "split": "fresh",
   "kind": "compare",
-  "query": "metrics port changed between releases",
+  "query": "how did rebalancing change between v1 and v2",
   "version": null,
   "versions": [
    "v1",
@@ -95,14 +397,14 @@
   ],
   "relevant": [
    {
-    "doc": "metrics",
+    "doc": "consumer-groups",
     "version": "v1",
-    "quote": "port 9100"
+    "quote": "Rebalancing stops every consumer"
    },
    {
-    "doc": "metrics",
+    "doc": "consumer-groups",
     "version": "v2",
-    "quote": "port 9464"
+    "quote": "Rebalancing is incremental"
    }
   ],
   "answerable": true
@@ -140,111 +442,91 @@
   "answerable": true
  },
  {
-  "family": "quotas",
-  "split": "held",
+  "family": "tls",
+  "split": "tune",
   "kind": "wrong",
-  "query": "burst allowance",
+  "query": "configure mutual TLS client certificates",
   "version": "v1",
   "versions": null,
   "relevant": [],
   "answerable": false
- },
- {
-  "family": "compaction",
-  "split": "held",
-  "kind": "version",
-  "query": "when does compaction run",
-  "version": "v1",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "compaction",
-    "version": "v1",
-    "quote": "nightly at 02:00"
-   }
-  ],
-  "answerable": true
  },
  {
   "family": "ack-modes",
   "split": "held",
-  "kind": "identifier",
-  "query": "--legacy-ack",
-  "version": "v1",
-  "versions": null,
+  "kind": "compare",
+  "query": "compare --legacy-ack between v1 and v2",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
   "relevant": [
    {
     "doc": "ack-modes",
     "version": "v1",
-    "quote": "The --legacy-ack flag restores batch acknowledgement"
+    "quote": "The --legacy-ack flag restores"
+   },
+   {
+    "doc": "ack-modes",
+    "version": "v2",
+    "quote": "The --legacy-ack flag was removed."
    }
   ],
   "answerable": true
  },
  {
-  "family": "dead-letter",
-  "split": "held",
-  "kind": "paraphrase",
-  "query": "how can I resend messages that ended up in the failure queue",
+  "family": "audit-log",
+  "split": "fresh",
+  "kind": "version",
+  "query": "audit record retention",
   "version": "v2",
   "versions": null,
   "relevant": [
    {
-    "doc": "dead-letter",
+    "doc": "audit-log",
     "version": "v2",
-    "quote": "Replay it with harbor dlq replay."
+    "quote": "Audit records are kept for 400 days."
    }
   ],
   "answerable": true
  },
  {
-  "family": "retention",
-  "split": "held",
-  "kind": "wrong",
-  "query": "tiered storage segment age",
-  "version": "v1",
-  "versions": null,
-  "relevant": [],
-  "answerable": false
- },
- {
-  "family": "dead-letter",
-  "split": "held",
-  "kind": "wrong",
-  "query": "harbor dlq replay command",
-  "version": "v1",
-  "versions": null,
-  "relevant": [],
-  "answerable": false
- },
- {
-  "family": "tls",
-  "split": "tune",
+  "family": "storage-tiering",
+  "split": "fresh",
   "kind": "paraphrase",
-  "query": "how do I force clients to present their own certificates",
+  "query": "how old must a segment be before it moves off the broker",
   "version": "v2",
   "versions": null,
   "relevant": [
    {
-    "doc": "tls",
+    "doc": "storage-tiering",
     "version": "v2",
-    "quote": "tls_client_auth = \"require\""
+    "quote": "(default 24 hours)"
    }
   ],
   "answerable": true
  },
  {
-  "family": "retry-policy",
-  "split": "tune",
-  "kind": "paraphrase",
-  "query": "how many times does a producer try again after a temporary publish failure",
-  "version": "v1",
-  "versions": null,
+  "family": "webhooks",
+  "split": "held",
+  "kind": "compare",
+  "query": "what changed in webhook signing between v1 and v2",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
   "relevant": [
    {
-    "doc": "retry-policy",
+    "doc": "webhooks",
     "version": "v1",
-    "quote": "The default is 3."
+    "quote": "HMAC-SHA1 of the body"
+   },
+   {
+    "doc": "webhooks",
+    "version": "v2",
+    "quote": "HMAC-SHA256 of the body"
    }
   ],
   "answerable": true
@@ -274,61 +556,99 @@
   "answerable": true
  },
  {
-  "family": "tls",
-  "split": "tune",
-  "kind": "wrong",
-  "query": "configure mutual TLS client certificates",
-  "version": "v1",
-  "versions": null,
-  "relevant": [],
-  "answerable": false
- },
- {
-  "family": "compaction",
-  "split": "held",
+  "family": "client-sdk",
+  "split": "fresh",
   "kind": "version",
-  "query": "when does compaction run",
+  "query": "client connection timeout default",
   "version": "v2",
   "versions": null,
   "relevant": [
    {
-    "doc": "compaction",
+    "doc": "client-sdk",
     "version": "v2",
-    "quote": "50 percent dirty"
+    "quote": "default 15000"
    }
   ],
   "answerable": true
  },
  {
-  "family": "auth-tokens",
-  "split": "tune",
+  "family": "metrics",
+  "split": "held",
+  "kind": "compare",
+  "query": "metrics port changed between releases",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
+  "relevant": [
+   {
+    "doc": "metrics",
+    "version": "v1",
+    "quote": "port 9100"
+   },
+   {
+    "doc": "metrics",
+    "version": "v2",
+    "quote": "port 9464"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "replication",
+  "split": "fresh",
+  "kind": "identifier",
+  "query": "HARBOR_REPLICAS default",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "replication",
+    "version": "v1",
+    "quote": "HARBOR_REPLICAS brokers (default 2)"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "storage-tiering",
+  "split": "fresh",
+  "kind": "identifier",
+  "query": "HARBOR_TIER_CACHE_GB",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "storage-tiering",
+    "version": "v2",
+    "quote": "HARBOR_TIER_CACHE_GB (default 50)"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "consumer-groups",
+  "split": "fresh",
   "kind": "none",
-  "query": "how do I reset a forgotten dashboard password",
+  "query": "how many consumer groups can read one topic",
   "version": null,
   "versions": null,
   "relevant": [],
   "answerable": false
  },
  {
-  "family": "retention",
-  "split": "held",
-  "kind": "compare",
-  "query": "compare tiered storage between v2 and v3",
-  "version": null,
-  "versions": [
-   "v2",
-   "v3"
-  ],
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "--ttl service accounts",
+  "version": "v2",
+  "versions": null,
   "relevant": [
    {
-    "doc": "retention",
+    "doc": "auth-tokens",
     "version": "v2",
-    "quote": "segments older than 6 hours"
-   },
-   {
-    "doc": "retention",
-    "version": "v3",
-    "quote": "segments older than 2 hours"
+    "quote": "Service accounts may request up to 24 hours"
    }
   ],
   "answerable": true
@@ -350,49 +670,75 @@
   "answerable": true
  },
  {
-  "family": "quotas",
+  "family": "schema-registry",
+  "split": "fresh",
+  "kind": "none",
+  "query": "how do I delete a schema from the registry",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "tls",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how do I force clients to present their own certificates",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "tls",
+    "version": "v2",
+    "quote": "tls_client_auth = \"require\""
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "dead-letter",
   "split": "held",
   "kind": "paraphrase",
-  "query": "how many messages per second can one customer send",
+  "query": "how can I resend messages that ended up in the failure queue",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "dead-letter",
+    "version": "v2",
+    "quote": "Replay it with harbor dlq replay."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "schema-registry",
+  "split": "fresh",
+  "kind": "paraphrase",
+  "query": "does the registry refuse a schema that older consumers cannot read",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "schema-registry",
+    "version": "v2",
+    "quote": "checks backward compatibility only"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "ack-modes",
+  "split": "held",
+  "kind": "identifier",
+  "query": "--legacy-ack",
   "version": "v1",
   "versions": null,
   "relevant": [
    {
-    "doc": "quotas",
+    "doc": "ack-modes",
     "version": "v1",
-    "quote": "publish 1000 messages per second"
-   }
-  ],
-  "answerable": true
- },
- {
-  "family": "auth-tokens",
-  "split": "tune",
-  "kind": "identifier",
-  "query": "--ttl service accounts",
-  "version": "v2",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "auth-tokens",
-    "version": "v2",
-    "quote": "Service accounts may request up to 24 hours"
-   }
-  ],
-  "answerable": true
- },
- {
-  "family": "error-codes",
-  "split": "tune",
-  "kind": "identifier",
-  "query": "E4013",
-  "version": "v2",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "error-codes",
-    "version": "v2",
-    "quote": "E4013 when a lease is revoked by an operator"
+    "quote": "The --legacy-ack flag restores batch acknowledgement"
    }
   ],
   "answerable": true
@@ -400,89 +746,35 @@
  {
   "family": "quotas",
   "split": "held",
-  "kind": "version",
-  "query": "burst allowance",
-  "version": "v2",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "quotas",
-    "version": "v2",
-    "quote": "burst allowance of 5000"
-   }
-  ],
-  "answerable": true
- },
- {
-  "family": "auth-tokens",
-  "split": "tune",
-  "kind": "paraphrase",
-  "query": "how long does a login credential stay valid",
-  "version": "v1",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "auth-tokens",
-    "version": "v1",
-    "quote": "valid for 12 hours"
-   }
-  ],
-  "answerable": true
- },
- {
-  "family": "error-codes",
-  "split": "tune",
   "kind": "wrong",
-  "query": "what does E4013 mean",
+  "query": "burst allowance",
   "version": "v1",
   "versions": null,
   "relevant": [],
   "answerable": false
  },
  {
-  "family": "retention",
-  "split": "held",
-  "kind": "paraphrase",
-  "query": "after what age do segments go to object storage",
-  "version": "v3",
+  "family": "replication",
+  "split": "fresh",
+  "kind": "none",
+  "query": "how long does leader election take after a broker crash",
+  "version": null,
   "versions": null,
-  "relevant": [
-   {
-    "doc": "retention",
-    "version": "v3",
-    "quote": "segments older than 2 hours move to object storage"
-   }
-  ],
-  "answerable": true
+  "relevant": [],
+  "answerable": false
  },
  {
-  "family": "retention",
+  "family": "compaction",
   "split": "held",
   "kind": "version",
-  "query": "how long are acknowledged messages kept",
-  "version": "v1",
+  "query": "when does compaction run",
+  "version": "v2",
   "versions": null,
   "relevant": [
    {
-    "doc": "retention",
-    "version": "v1",
-    "quote": "retention_hours = 24"
-   }
-  ],
-  "answerable": true
- },
- {
-  "family": "metrics-faq",
-  "split": "held",
-  "kind": "paraphrase",
-  "query": "where do operators upgrading from 0.9 find the metrics copy",
-  "version": "v1",
-  "versions": null,
-  "relevant": [
-   {
-    "doc": "metrics-faq",
-    "version": "v1",
-    "quote": "This FAQ copy is kept"
+    "doc": "compaction",
+    "version": "v2",
+    "quote": "50 percent dirty"
    }
   ],
   "answerable": true
@@ -504,6 +796,22 @@
     "doc": "metrics-faq",
     "version": "v1",
     "quote": "port 9100"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "quotas",
+  "split": "held",
+  "kind": "version",
+  "query": "burst allowance",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "quotas",
+    "version": "v2",
+    "quote": "burst allowance of 5000"
    }
   ],
   "answerable": true

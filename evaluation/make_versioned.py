@@ -13,6 +13,9 @@ Query kinds
   wrong        asks for a release where the fact does not exist -> must abstain
   none         nothing in the corpus answers it -> must abstain
 
+A third split, "fresh", holds families written after the held-out results were
+known and committed before the grounded-evidence rule was written; see BENCHMARKS.md.
+
 Families are split into tuning and held-out by family, never by query, so near
 duplicate wording cannot leak from tuning into evaluation. Run from the repo root:
     python -m evaluation.make_versioned
@@ -346,9 +349,166 @@ FAMILIES: list[dict] = [
             ("wrong", "burst allowance", "v1", [], None),
         ],
     },
+    # --- "fresh" families: written after the held-out results were known and committed
+    # before the grounded-evidence rule existed, so that rule could not be tuned to them.
+    {
+        "doc": "consumer-groups",
+        "sections": {
+            "v1": {
+                "Group membership": "HARBOR_GROUP_SESSION_TIMEOUT sets how long the broker waits for a heartbeat "
+                "before removing a consumer from its group. The default is 10 s.",
+                "Rebalancing": "Rebalancing stops every consumer in the group until all partitions are reassigned.",
+            },
+            "v2": {
+                "Group membership": "HARBOR_GROUP_SESSION_TIMEOUT sets how long the broker waits for a heartbeat "
+                "before removing a consumer from its group. The default is 45 s.",
+                "Rebalancing": "Rebalancing is incremental: only the partitions that move to another consumer are "
+                "paused.",
+            },
+        },
+        "queries": [
+            ("identifier", "HARBOR_GROUP_SESSION_TIMEOUT default", "v1", [("v1", "The default is 10 s.")], None),
+            (
+                "paraphrase",
+                "how long can a consumer go silent before it is dropped",
+                "v2",
+                [("v2", "The default is 45 s.")],
+                None,
+            ),
+            (
+                "compare",
+                "how did rebalancing change between v1 and v2",
+                None,
+                [("v1", "Rebalancing stops every consumer"), ("v2", "Rebalancing is incremental")],
+                ["v1", "v2"],
+            ),
+            ("none", "how many consumer groups can read one topic", None, [], None),
+        ],
+    },
+    {
+        "doc": "schema-registry",
+        "sections": {
+            "v2": {
+                "Compatibility": "Producers attach a schema id to each message. The registry checks backward "
+                "compatibility only: a new schema must still be readable by consumers built for the previous one."
+            },
+            "v3": {
+                "Compatibility": "Producers attach a schema id to each message. The registry checks backward and "
+                "forward compatibility. Set HARBOR_SCHEMA_MODE=full to require both."
+            },
+        },
+        "queries": [
+            ("version", "schema compatibility mode setting", "v3", [("v3", "Set HARBOR_SCHEMA_MODE=full")], None),
+            ("wrong", "HARBOR_SCHEMA_MODE", "v2", [], None),
+            (
+                "paraphrase",
+                "does the registry refuse a schema that older consumers cannot read",
+                "v2",
+                [("v2", "checks backward compatibility only")],
+                None,
+            ),
+            ("none", "how do I delete a schema from the registry", None, [], None),
+        ],
+    },
+    {
+        "doc": "storage-tiering",
+        "sections": {
+            "v1": {
+                "Tiered storage": "Segments older than HARBOR_TIER_AFTER (default 7 days) are copied to object "
+                "storage. The local copy is deleted after the upload is verified."
+            },
+            "v2": {
+                "Tiered storage": "Segments older than HARBOR_TIER_AFTER (default 24 hours) are copied to object "
+                "storage. The local copy is deleted after the upload is verified.",
+                "Read cache": "Reads of tiered segments are cached on local disk, up to HARBOR_TIER_CACHE_GB "
+                "(default 50).",
+            },
+        },
+        "queries": [
+            ("identifier", "HARBOR_TIER_CACHE_GB", "v2", [("v2", "HARBOR_TIER_CACHE_GB (default 50)")], None),
+            ("wrong", "tiered segment read cache size", "v1", [], None),
+            (
+                "paraphrase",
+                "how old must a segment be before it moves off the broker",
+                "v2",
+                [("v2", "(default 24 hours)")],
+                None,
+            ),
+            ("none", "which object storage providers are supported", None, [], None),
+        ],
+    },
+    {
+        "doc": "audit-log",
+        "sections": {
+            "v1": {
+                "Audit records": "Every admin API call is written to the audit log with the caller, the action and "
+                "the result. Audit records are kept for 30 days."
+            },
+            "v2": {
+                "Audit records": "Every admin API call is written to the audit log with the caller, the action and "
+                "the result. Audit records are kept for 400 days.",
+                "Integrity": "Each record is signed with an Ed25519 key so that tampering can be detected.",
+            },
+        },
+        "queries": [
+            ("version", "audit record retention", "v2", [("v2", "Audit records are kept for 400 days.")], None),
+            (
+                "compare",
+                "what changed in audit retention between v1 and v2",
+                None,
+                [("v1", "Audit records are kept for 30 days."), ("v2", "Audit records are kept for 400 days.")],
+                ["v1", "v2"],
+            ),
+            ("wrong", "audit record signing key", "v1", [], None),
+            ("none", "can audit logs be exported to a SIEM", None, [], None),
+        ],
+    },
+    {
+        "doc": "replication",
+        "sections": {
+            "v1": {
+                "Replicas": "Each partition is copied to HARBOR_REPLICAS brokers (default 2). A write is "
+                "acknowledged when the leader has stored it."
+            },
+            "v2": {
+                "Replicas": "Each partition is copied to HARBOR_REPLICAS brokers (default 3). A write is "
+                "acknowledged when a majority of replicas have stored it."
+            },
+        },
+        "queries": [
+            ("identifier", "HARBOR_REPLICAS default", "v1", [("v1", "HARBOR_REPLICAS brokers (default 2)")], None),
+            (
+                "paraphrase",
+                "when is a write considered durable",
+                "v2",
+                [("v2", "a majority of replicas have stored it")],
+                None,
+            ),
+            ("none", "how long does leader election take after a broker crash", None, [], None),
+        ],
+    },
+    {
+        "doc": "client-sdk",
+        "sections": {
+            "v1": {
+                "Clients": "The Python and Go clients are supported. Connections time out after "
+                "HARBOR_CLIENT_TIMEOUT_MS, default 30000."
+            },
+            "v2": {
+                "Clients": "The Python, Go and Java clients are supported. Connections time out after "
+                "HARBOR_CLIENT_TIMEOUT_MS, default 15000."
+            },
+        },
+        "queries": [
+            ("version", "client connection timeout default", "v2", [("v2", "default 15000")], None),
+            ("wrong", "Java client", "v1", [], None),
+            ("none", "is there a Rust client", None, [], None),
+        ],
+    },
 ]
 
 TUNE_FAMILIES = {"retry-policy", "error-codes", "tls", "auth-tokens"}
+FRESH_FAMILIES = {"consumer-groups", "schema-registry", "storage-tiering", "audit-log", "replication", "client-sdk"}
 
 
 def render(doc: str, version: str, sections: dict[str, str]) -> str:
@@ -372,7 +532,7 @@ def main() -> None:
             (OUT / f"{fam['doc']}-{version}.md").write_text(text)
     rows = []
     for fam in FAMILIES:
-        split = "tune" if fam["doc"] in TUNE_FAMILIES else "held"
+        split = "tune" if fam["doc"] in TUNE_FAMILIES else "fresh" if fam["doc"] in FRESH_FAMILIES else "held"
         for kind, query, version, judged, pair in fam["queries"]:
             units = []
             for v, quote in judged:
@@ -394,8 +554,8 @@ def main() -> None:
             )
     random.shuffle(rows)  # fixed seed: order is stable but not grouped by family
     QUERIES.write_text(json.dumps(rows, indent=1) + "\n")
-    held = [r for r in rows if r["split"] == "held"]
-    print(f"{len(texts)} documents, {len(rows)} queries ({len(rows) - len(held)} tune, {len(held)} held-out)")
+    count = {k: sum(r["split"] == k for r in rows) for k in ("tune", "held", "fresh")}
+    print(f"{len(texts)} documents, {len(rows)} queries {count}")
 
 
 if __name__ == "__main__":

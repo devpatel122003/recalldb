@@ -121,7 +121,7 @@ def summarize(rows: list[dict]) -> dict:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--dataset", choices=list(datasets.DATASETS), default="versioned")
-    p.add_argument("--split", choices=["held", "tune", "all"], default="held")
+    p.add_argument("--split", choices=["held", "tune", "fresh", "all"], default="held")
     p.add_argument("--modes", default="text,bm25,semantic,hybrid,hybrid_bm25")
     p.add_argument("--chunkers", default="heading,window")
     p.add_argument("--rerank", action="store_true", help="also run each mode with the cross-encoder")
