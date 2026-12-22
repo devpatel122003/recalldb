@@ -1,0 +1,64 @@
+{
+  "name": "original-repro",
+  "started_utc": "20261222T032259Z",
+  "revision": "c5b5c3481cb434a2d35e0b47f29349eb4a8e50b8",
+  "dirty": false,
+  "dirty_paths": [],
+  "command": [
+    "python",
+    "/home/user/recalldb/evaluation/original.py"
+  ],
+  "seed": 7,
+  "data": {
+    "dataset": "original",
+    "corpus_sha256": "d665af79fc942505002111d847292f7467add5d5df127a60373c6614cc879bdb",
+    "split": "held",
+    "queries": 21,
+    "encoder": "minilm",
+    "embedding_revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf"
+  },
+  "settings": {
+    "modes": [
+      "text",
+      "semantic",
+      "hybrid"
+    ],
+    "reps": 5,
+    "k": 5,
+    "threshold": 0.34,
+    "warmup": "one encode plus one query per mode before timing"
+  },
+  "hardware": {
+    "machine": "x86_64",
+    "system": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+    "cpu": "Intel(R) Xeon(R) Processor",
+    "logical_cpus": 4,
+    "cgroup_cpu_quota": null,
+    "memory_bytes": 16868700160,
+    "python": "3.12.3"
+  },
+  "dependencies": {
+    "fastapi": "0.168.4",
+    "psycopg": "3.3.10",
+    "pgvector": "0.5.1",
+    "numpy": "2.5.5",
+    "sentence-transformers": "6.3.0",
+    "torch": "2.16.0",
+    "transformers": "5.27.1",
+    "pypdf": "7.4.2"
+  },
+  "database": {
+    "postgresql": "16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+    "pgvector": "0.6.0"
+  },
+  "units": {
+    "latency": "ms",
+    "size": "bytes",
+    "rate": "per second"
+  },
+  "finished_utc": "20261222T032305Z",
+  "validation": {
+    "answerable_count_is_17": true,
+    "held_out_count_is_21": true
+  }
+}
