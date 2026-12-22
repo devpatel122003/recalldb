@@ -21,6 +21,8 @@ answer. When the evidence is missing, say so instead of answering.
 | F7 | `POST /search` with query, collection, version filter, mode and k capped at 20; filters apply before ranking on every path. | `tests/test_contract.py`, `test_version_filter_applies_before_ranking` |
 | F8 | Text (PostgreSQL GIN), BM25, exact cosine (pgvector), reciprocal rank fusion with constant 60 and deterministic ties, optional bounded cross-encoder, optional query expansion. | `tests/test_retrieval.py` |
 | F9 | `POST /answer` returns extractive quotations with versioned citations; a comparison needs evidence from both releases; missing evidence and conflicting sources are listed, never papered over. | `tests/test_evidence.py` |
+| F13 | A passage is not evidence when a key term of the question appears in another release of its document but not in its own; the reason names the term and release. Identical passages are listed once with the others named. | `test_release_gap_*`, `test_identical_boilerplate_does_not_crowd_out_the_answer` |
+| F14 | `python -m recalldb serve` loads the embedding model before accepting requests unless `RECALLDB_WARM=0`. | `test_server_warms_the_encoder_at_start` |
 | F10 | Every citation opens the exact source span; a citation whose passage has since changed is reported as stale. | `test_citation_opens_exact_passage`, `test_stale_citation_detected` |
 | F11 | Two local principals with disjoint collections cannot read, rank, cite, give feedback on or even detect each other's documents. | `tests/test_access.py` |
 | F12 | No external API key. Model weights download only on explicit request; missing weights produce a clear error. | `test_absent_reranker_weights_give_clear_503`, `test_absent_embedding_weights` |

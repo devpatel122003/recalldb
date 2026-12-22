@@ -48,10 +48,10 @@ reproduce exactly, from the old code
 | Mode | Recall@5 | MRR | Abstention errors (of 21) | p50 ms | p95 ms |
 |---|---|---|---|---|---|
 | text | 0.412 | 0.412 | 10 | 0.5 | 0.6 |
-| semantic | 1.000 | 1.000 | 0 | 5.4 | 7.8 |
-| hybrid | 1.000 | 1.000 | 0 | 6.2 | 8.1 |
+| semantic | 1.000 | 1.000 | 0 | 5.0 | 7.0 |
+| hybrid | 1.000 | 1.000 | 0 | 5.6 | 8.1 |
 
-17 answerable and 4 unanswerable held-out questions, fixed threshold 0.34 as in the first version, 105 warm latency samples per mode. Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T023857Z-original-repro/raw.jsonl](runs/20261222T023857Z-original-repro/raw.jsonl).
+17 answerable and 4 unanswerable held-out questions, fixed threshold 0.34 as in the first version, 105 warm latency samples per mode. Revision `0fea0d3546`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T033521Z-original-repro/raw.jsonl](runs/20261222T033521Z-original-repro/raw.jsonl).
 <!-- /results:original -->
 
 **Why the old latency gap was not real.** The original script ran text, then
@@ -83,36 +83,36 @@ covers a judged span and resolves to identical stored text.
 <!-- results:versioned -->
 | Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| text/heading | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.1 | 1.8 |
-| text+rerank/heading | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.9 | 17.5 |
-| text/window | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.2 | 2.1 |
-| text+rerank/window | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 2.3 | 25.3 |
-| bm25/heading | 1.000 | 1.000 | 0.963 | 0.972 | 14/18 | 0/23 | 4/4 | 0.2 | 0.5 |
-| bm25+expand/heading | 1.000 | 1.000 | 1.000 | 1.000 | 14/18 | 0/23 | 4/4 | 0.3 | 0.7 |
-| bm25+rerank/heading | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 21.8 | 61.8 |
-| bm25+rerank+expand/heading | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 34.1 | 63.2 |
-| bm25/window | 1.000 | 1.000 | 0.903 | 0.934 | 14/18 | 0/23 | 4/4 | 0.2 | 0.6 |
-| bm25+expand/window | 1.000 | 1.000 | 0.891 | 0.925 | 14/18 | 0/23 | 4/4 | 0.4 | 0.8 |
-| bm25+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 39.9 | 112.7 |
-| bm25+rerank+expand/window | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 45.7 | 108.3 |
-| semantic/heading | 0.972 | 0.972 | 0.956 | 0.958 | 0/18 | 5/23 | 17/18 | 7.4 | 12.0 |
-| semantic+rerank/heading | 0.972 | 0.972 | 0.898 | 0.918 | 0/18 | 6/23 | 16/18 | 61.1 | 76.3 |
-| semantic/window | 1.000 | 1.000 | 0.944 | 0.962 | 0/18 | 6/23 | 17/18 | 7.2 | 10.4 |
-| semantic+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 94.9 | 119.6 |
-| hybrid/heading | 0.972 | 0.972 | 0.956 | 0.958 | 0/18 | 5/23 | 17/18 | 7.5 | 9.5 |
-| hybrid+rerank/heading | 0.972 | 0.972 | 0.898 | 0.918 | 0/18 | 6/23 | 16/18 | 65.8 | 80.3 |
-| hybrid/window | 1.000 | 1.000 | 0.944 | 0.962 | 0/18 | 6/23 | 17/18 | 8.0 | 10.9 |
-| hybrid+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 113.0 | 133.3 |
-| hybrid_bm25/heading | 0.972 | 1.000 | 0.963 | 0.974 | 0/18 | 5/23 | 17/18 | 6.7 | 10.0 |
-| hybrid_bm25+expand/heading | 0.972 | 1.000 | 0.963 | 0.974 | 0/18 | 5/23 | 17/18 | 6.5 | 10.1 |
-| hybrid_bm25+rerank/heading | 1.000 | 1.000 | 0.898 | 0.935 | 0/18 | 6/23 | 16/18 | 65.0 | 76.0 |
-| hybrid_bm25+rerank+expand/heading | 1.000 | 1.000 | 0.898 | 0.935 | 0/18 | 6/23 | 16/18 | 62.1 | 77.0 |
-| hybrid_bm25/window | 1.000 | 1.000 | 0.972 | 0.979 | 0/18 | 5/23 | 18/18 | 7.5 | 10.3 |
-| hybrid_bm25+expand/window | 1.000 | 1.000 | 0.972 | 0.976 | 0/18 | 5/23 | 18/18 | 7.8 | 10.4 |
-| hybrid_bm25+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 109.2 | 126.8 |
-| hybrid_bm25+rerank+expand/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 106.2 | 125.7 |
+| text/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.4 | 2.9 |
+| text+rerank/heading | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 2.3 | 16.3 |
+| text/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 1.6 | 3.3 |
+| text+rerank/window | 0.421 | 0.421 | 0.421 | 0.421 | 11/19 | 0/23 | 8/8 | 3.2 | 20.5 |
+| bm25/heading | 1.000 | 1.000 | 0.965 | 0.974 | 15/19 | 0/23 | 4/4 | 0.2 | 0.6 |
+| bm25+expand/heading | 1.000 | 1.000 | 1.000 | 1.000 | 15/19 | 0/23 | 4/4 | 0.4 | 0.8 |
+| bm25+rerank/heading | 1.000 | 1.000 | 0.886 | 0.929 | 15/19 | 0/23 | 4/4 | 17.6 | 39.1 |
+| bm25+rerank+expand/heading | 1.000 | 1.000 | 0.912 | 0.945 | 15/19 | 0/23 | 4/4 | 23.7 | 42.6 |
+| bm25/window | 1.000 | 1.000 | 0.899 | 0.931 | 15/19 | 0/23 | 4/4 | 0.2 | 0.6 |
+| bm25+expand/window | 0.947 | 1.000 | 0.895 | 0.927 | 15/19 | 0/23 | 4/4 | 0.4 | 0.8 |
+| bm25+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 15/19 | 0/23 | 4/4 | 35.6 | 68.0 |
+| bm25+rerank+expand/window | 1.000 | 1.000 | 0.934 | 0.958 | 15/19 | 0/23 | 4/4 | 47.4 | 71.3 |
+| semantic/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 2/23 | 18/18 | 5.6 | 7.9 |
+| semantic+rerank/heading | 1.000 | 1.000 | 0.877 | 0.923 | 1/19 | 2/23 | 18/18 | 42.7 | 52.2 |
+| semantic/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 1/23 | 16/16 | 5.7 | 8.1 |
+| semantic+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 70.0 | 80.6 |
+| hybrid/heading | 0.974 | 1.000 | 0.958 | 0.971 | 1/19 | 2/23 | 18/18 | 7.6 | 18.4 |
+| hybrid+rerank/heading | 1.000 | 1.000 | 0.877 | 0.923 | 1/19 | 2/23 | 18/18 | 45.9 | 59.0 |
+| hybrid/window | 1.000 | 1.000 | 0.908 | 0.938 | 3/19 | 1/23 | 16/16 | 8.1 | 17.1 |
+| hybrid+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 71.5 | 87.8 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 2/23 | 18/18 | 6.2 | 8.6 |
+| hybrid_bm25+expand/heading | 1.000 | 1.000 | 0.965 | 0.977 | 1/19 | 2/23 | 18/18 | 5.6 | 6.8 |
+| hybrid_bm25+rerank/heading | 1.000 | 1.000 | 0.886 | 0.929 | 1/19 | 2/23 | 18/18 | 43.7 | 51.2 |
+| hybrid_bm25+rerank+expand/heading | 1.000 | 1.000 | 0.886 | 0.929 | 1/19 | 2/23 | 18/18 | 42.6 | 53.2 |
+| hybrid_bm25/window | 0.974 | 1.000 | 0.947 | 0.963 | 3/19 | 1/23 | 16/16 | 5.7 | 7.0 |
+| hybrid_bm25+expand/window | 0.974 | 1.000 | 0.912 | 0.937 | 3/19 | 1/23 | 16/16 | 6.2 | 10.2 |
+| hybrid_bm25+rerank/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 70.0 | 82.4 |
+| hybrid_bm25+rerank+expand/window | 1.000 | 1.000 | 0.934 | 0.958 | 3/19 | 1/23 | 16/16 | 69.4 | 80.3 |
 
-23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T023904Z-quality-versioned-held/raw.jsonl](runs/20261222T023904Z-quality-versioned-held/raw.jsonl).
+23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `0fea0d3546`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T033707Z-quality-versioned-held/raw.jsonl](runs/20261222T033707Z-quality-versioned-held/raw.jsonl).
 <!-- /results:versioned -->
 
 ![nDCG@10 against p50 latency per configuration](docs/results/accuracy-vs-latency.svg)
@@ -150,11 +150,11 @@ port, so it was added as a relevant passage for that question.
 | Configuration | Run | MRR | nDCG@10 | Missed answers | False answers | Correct citations |
 |---|---|---|---|---|---|---|
 | semantic/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.833 | 0.869 | 1 | 8 | 13/17 |
-| semantic/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
+| semantic/heading | [after](runs/20261222T015500Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
 | hybrid/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.898 | 0.917 | 1 | 6 | 15/17 |
-| hybrid/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
+| hybrid/heading | [after](runs/20261222T015500Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
 | hybrid_bm25/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.806 | 0.859 | 1 | 10 | 11/17 |
-| hybrid_bm25/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.963 | 0.974 | 0 | 5 | 17/18 |
+| hybrid_bm25/heading | [after](runs/20261222T015500Z-quality-versioned-held) | 0.963 | 0.974 | 0 | 5 | 17/18 |
 <!-- /results:fixes -->
 
 The "after" run above is the first one over the same 24-document corpus; later
@@ -207,6 +207,18 @@ Disclosures:
 * The "after" runs also include the duplicate collapse described above.
 
 <!-- results:abstention -->
+| Split | Configuration | Run | Questions | Unanswerable answered | Missed answers | False answers |
+|---|---|---|---|---|---|---|
+| fresh | semantic/heading | [before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding) | 22 | 9/10 | 1 | 11 |
+| fresh | semantic/heading | [after](runs/20261222T033528Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 6 |
+| fresh | hybrid/heading | [before](runs/20261222T030826Z-quality-versioned-fresh-before-grounding) | 22 | 9/10 | 1 | 10 |
+| fresh | hybrid/heading | [after](runs/20261222T033528Z-quality-versioned-fresh) | 22 | 4/10 | 1 | 5 |
+| held | semantic/heading | [before](runs/20261222T030834Z-quality-versioned-held-before-grounding) | 22 | 4/4 | 0 | 5 |
+| held | semantic/heading | [after](runs/20261222T033707Z-quality-versioned-held) | 22 | 2/4 | 1 | 2 |
+| held | hybrid/heading | [before](runs/20261222T030834Z-quality-versioned-held-before-grounding) | 22 | 4/4 | 0 | 5 |
+| held | hybrid/heading | [after](runs/20261222T033707Z-quality-versioned-held) | 22 | 2/4 | 1 | 2 |
+
+held: excluded because the label changed between runs: tiered storage segment age (v1)
 <!-- /results:abstention -->
 
 What is left: questions about something that exists nowhere in the corpus
@@ -220,14 +232,14 @@ too few to fit one honestly.
 <!-- results:original-full -->
 | Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|
-| text/heading | 0.412 | 0.412 | 0.412 | 0.412 | 10/17 | 0/21 | 7/7 | 0.5 | 0.8 |
-| bm25/heading | 0.882 | 0.882 | 0.882 | 0.882 | 10/17 | 0/21 | 7/7 | 0.1 | 0.3 |
-| semantic/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 6.9 | 9.5 |
-| hybrid/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.8 | 8.2 |
-| hybrid+rerank/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 42.9 | 50.6 |
-| hybrid_bm25/heading | 1.000 | 1.000 | 0.971 | 0.978 | 0/17 | 1/21 | 16/17 | 6.7 | 8.4 |
+| text/heading | 0.412 | 0.412 | 0.412 | 0.412 | 10/17 | 0/21 | 7/7 | 0.4 | 0.6 |
+| bm25/heading | 0.882 | 0.882 | 0.882 | 0.882 | 10/17 | 0/21 | 7/7 | 0.1 | 0.2 |
+| semantic/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.1 | 7.7 |
+| hybrid/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.4 | 6.9 |
+| hybrid+rerank/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 29.3 | 34.9 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.971 | 0.978 | 0/17 | 1/21 | 16/17 | 5.1 | 6.5 |
 
-21 held-split queries from the `original` set, 5 timed rounds (105 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T024118Z-quality-original-held/raw.jsonl](runs/20261222T024118Z-quality-original-held/raw.jsonl).
+21 held-split queries from the `original` set, 5 timed rounds (105 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `0fea0d3546`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T033849Z-quality-original-held/raw.jsonl](runs/20261222T033849Z-quality-original-held/raw.jsonl).
 <!-- /results:original-full -->
 
 Every v1/v2 pair differs only in one number, and most questions carry a version
@@ -240,12 +252,12 @@ This is why semantic and hybrid tied in the first version.
 | Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | p50 ms | p95 ms |
 |---|---|---|---|---|---|---|
 | text | 0.043 | 0.043 | 0.043 | 0.043 | 0.7 | 0.9 |
-| bm25 | 0.712 | 0.761 | 0.618 | 0.644 | 7.8 | 15.2 |
-| semantic | 0.729 | 0.814 | 0.629 | 0.666 | 59.7 | 70.0 |
-| hybrid | 0.729 | 0.814 | 0.639 | 0.674 | 60.8 | 71.0 |
-| hybrid_bm25 | 0.775 | 0.834 | 0.665 | 0.698 | 70.4 | 82.5 |
+| bm25 | 0.712 | 0.761 | 0.618 | 0.644 | 7.5 | 14.6 |
+| semantic | 0.729 | 0.814 | 0.629 | 0.666 | 59.8 | 67.9 |
+| hybrid | 0.729 | 0.814 | 0.639 | 0.674 | 60.6 | 68.9 |
+| hybrid_bm25 | 0.775 | 0.834 | 0.665 | 0.698 | 69.5 | 81.3 |
 
-BEIR SciFact test split: 300 queries with official relevance judgments over 5,183 abstracts, document-level metrics (a document's rank is its best chunk's rank). Revision `64d39bf045` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T021815Z-quality-scifact-test/raw.jsonl](runs/20261222T021815Z-quality-scifact-test/raw.jsonl).
+BEIR SciFact test split: 300 queries with official relevance judgments over 5,183 abstracts, document-level metrics (a document's rank is its best chunk's rank). Revision `f4547e16f2`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T035029Z-quality-scifact-test/raw.jsonl](runs/20261222T035029Z-quality-scifact-test/raw.jsonl).
 <!-- /results:scifact -->
 
 Text mode's all-terms query almost never matches a full scientific claim. This
@@ -258,12 +270,17 @@ committed; license note in `evaluation/datasets.py`.
 <!-- results:coldstart -->
 | Case | Import ms (median) | First query ms (median) | Second query ms (median) | Trials |
 |---|---|---|---|---|
-| text | 188 | 14 | 1.0 | 3 |
-| semantic | 194 | 4024 | 9.2 | 3 |
-| hybrid | 192 | 4091 | 9.9 | 3 |
-| hybrid+rerank | 198 | 4232 | 54.7 | 3 |
+| text | 181 | 13 | 0.7 | 3 |
+| semantic | 177 | 3889 | 7.9 | 3 |
+| hybrid | 185 | 3842 | 8.6 | 3 |
+| hybrid+rerank | 179 | 3885 | 38.2 | 3 |
 
-Fresh Python process per trial; the OS file cache was warm. Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed None. Raw: [runs/20261222T024218Z-coldstart/raw.jsonl](runs/20261222T024218Z-coldstart/raw.jsonl).
+| Server (hybrid search over HTTP) | Start to /healthz ms | First query ms | Second query ms | Trials |
+|---|---|---|---|---|
+| warm-up off | 423 | 4051 | 21.1 | 3 |
+| warm-up on (`RECALLDB_WARM=1`) | 4282 | 28 | 28.6 | 3 |
+
+Fresh Python process per trial; the OS file cache was warm. Revision `45e3a47615`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed None. Raw: [runs/20261222T032923Z-coldstart/raw.jsonl](runs/20261222T032923Z-coldstart/raw.jsonl).
 <!-- /results:coldstart -->
 
 The first neural query in a new process pays about 4 s, mostly loading PyTorch
