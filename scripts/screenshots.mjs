@@ -4,7 +4,9 @@
 //   node scripts/screenshots.mjs          # BASE=http://127.0.0.1:8000 by default
 //
 // Writes docs/screenshots/*.png and docs/screenshots/checks.json. Fails (exit 1) if a check fails.
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+// require() so a globally installed Playwright (NODE_PATH) is found as well as a local one.
+const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -99,14 +101,21 @@ async function page(opts = {}) {
 
   // Library with a rejected scanned PDF (real failure reason from the server).
   await p.goto(`${BASE}/#/library`);
-  const pdf = Buffer.from(
-    "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+  // A well-formed one-page PDF with no text (what a scan without OCR looks like to a parser).
+  const objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>"];
+  let body = "%PDF-1.4\n";
+  const offsets = objs.map((o, i) => { const at = body.length; body += `${i + 1} 0 obj\n${o}\nendobj\n`; return at; });
+  const xref = body.length;
+  body += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  body += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const pdf = Buffer.from(body, "latin1");
   await p.setInputFiles("#file", { name: "scanned-manual-v3.pdf", mimeType: "application/pdf", buffer: pdf });
   await p.click("#upload-form button[type=submit]");
   await p.waitForFunction(() => [...document.querySelectorAll("#jobs td.reason")].some((td) => td.textContent.length > 0), null, { timeout: 30000 });
-  const reason = await p.$eval("#jobs td.reason", (td) => td.textContent);
-  ok("library_shows_failure_reason", /no extractable text|could not be parsed/.test(reason), reason);
+  const reasons = await p.$$eval("#jobs td.reason", (tds) => tds.map((td) => td.textContent).filter(Boolean));
+  const reason = reasons.find((r) => r.includes("no extractable text")) || reasons.join(" | ");
+  ok("library_shows_failure_reason", /no extractable text/.test(reason) && /OCR is not available/.test(reason), reason);
   await p.screenshot({ path: join(OUT, "library-desktop.png") });
   ok("no_console_errors_desktop", errors.length === 0, errors.join(" | "));
   await ctx.close();
@@ -129,6 +138,13 @@ async function page(opts = {}) {
   const { ctx, p } = await page({ colorScheme: "dark", reducedMotion: "reduce" });
   await p.goto(`${BASE}/#/search`);
   await p.waitForSelector("#answer-body .quote");
+  // A query the result cache has not seen, so the per-stage latency bars are drawn.
+  await p.fill("#q", `retry_limit attempts ${Date.now()}`);
+  await p.click("#search-form button[type=submit]");
+  await p.waitForSelector("#latency .bar");
+  await p.fill("#q", "Which retry setting changed?");
+  await p.click("#search-form button[type=submit]");
+  await p.waitForSelector("#answer-body .quote");
   const transition = await p.$eval(".bar", (b) => getComputedStyle(b).transitionDuration);
   ok("reduced_motion_disables_transitions", transition === "0s", transition);
   await p.screenshot({ path: join(OUT, "answer-dark.png") });
@@ -144,6 +160,7 @@ async function page(opts = {}) {
   await p.goto(`${BASE}/`);
   await p.evaluate(() => localStorage.setItem("principal", "mallory"));
   await p.goto(`${BASE}/#/source/manual/retry_limit-v2-0`);
+  await p.reload();  // a fresh load, as when someone else opens the shared link
   await p.waitForSelector("#source-text .error");
   const txt = await p.$eval("#source", (s) => s.textContent);
   ok("deep_link_does_not_leak", txt.includes("Not found") && !txt.includes("retry_limit sets"), txt.slice(0, 80));

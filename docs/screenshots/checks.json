@@ -1,0 +1,138 @@
+{
+ "contrast_light_fg_on_bg": {
+  "pass": true,
+  "detail": "17.76"
+ },
+ "contrast_light_muted_on_bg": {
+  "pass": true,
+  "detail": "7.94"
+ },
+ "contrast_light_muted_on_panel": {
+  "pass": true,
+  "detail": "7.34"
+ },
+ "contrast_light_accent_on_bg": {
+  "pass": true,
+  "detail": "6.39"
+ },
+ "contrast_light_accent-fg_on_accent": {
+  "pass": true,
+  "detail": "6.39"
+ },
+ "contrast_light_bad_on_bg": {
+  "pass": true,
+  "detail": "6.54"
+ },
+ "contrast_light_warn-fg_on_warn-bg": {
+  "pass": true,
+  "detail": "7.68"
+ },
+ "contrast_light_fg_on_mark": {
+  "pass": true,
+  "detail": "13.77"
+ },
+ "contrast_dark_fg_on_bg": {
+  "pass": true,
+  "detail": "16.01"
+ },
+ "contrast_dark_muted_on_bg": {
+  "pass": true,
+  "detail": "9.35"
+ },
+ "contrast_dark_muted_on_panel": {
+  "pass": true,
+  "detail": "8.40"
+ },
+ "contrast_dark_accent_on_bg": {
+  "pass": true,
+  "detail": "8.82"
+ },
+ "contrast_dark_accent-fg_on_accent": {
+  "pass": true,
+  "detail": "8.98"
+ },
+ "contrast_dark_bad_on_bg": {
+  "pass": true,
+  "detail": "8.15"
+ },
+ "contrast_dark_warn-fg_on_warn-bg": {
+  "pass": true,
+  "detail": "10.30"
+ },
+ "contrast_dark_fg_on_mark": {
+  "pass": true,
+  "detail": "6.25"
+ },
+ "demo_answer_has_two_quotes": {
+  "pass": true,
+  "detail": "[\"“In v1, retry_limit sets retry attempts after transient failure to 2.”\",\"“In v2, retry_limit sets retry attempts after transient failure to 5.”\"]"
+ },
+ "demo_quotes_v1_2_v2_5": {
+  "pass": true,
+  "detail": ""
+ },
+ "keyboard_first_tab_is_skip_link": {
+  "pass": true,
+  "detail": "Skip to content"
+ },
+ "keyboard_focus_visible_on_all_tab_stops": {
+  "pass": true,
+  "detail": "25 stops, 0 without outline"
+ },
+ "keyboard_reaches_search_button": {
+  "pass": true,
+  "detail": ""
+ },
+ "source_highlights_exact_passage": {
+  "pass": true,
+  "detail": "# retry_limit\nIn v2, retry_limit sets retry attempts after transient failure to 5."
+ },
+ "source_panel_has_focus": {
+  "pass": true,
+  "detail": ""
+ },
+ "escape_closes_source": {
+  "pass": true,
+  "detail": ""
+ },
+ "abstention_shown": {
+  "pass": true,
+  "detail": ""
+ },
+ "compare_shows_both": {
+  "pass": true,
+  "detail": ""
+ },
+ "library_shows_failure_reason": {
+  "pass": true,
+  "detail": "PDF has no extractable text. OCR is not available, so scanned PDFs are rejected."
+ },
+ "no_console_errors_desktop": {
+  "pass": true,
+  "detail": ""
+ },
+ "mobile_no_horizontal_scroll": {
+  "pass": true,
+  "detail": "overflow 0px"
+ },
+ "no_console_errors_mobile": {
+  "pass": true,
+  "detail": ""
+ },
+ "reduced_motion_disables_transitions": {
+  "pass": true,
+  "detail": "0s"
+ },
+ "text_zoom_200_no_horizontal_scroll": {
+  "pass": true,
+  "detail": "overflow 0px"
+ },
+ "deep_link_does_not_leak": {
+  "pass": true,
+  "detail": "\n  \n    Source\n    Close source\n  \n  \n  \n  Not found, or not shared with princip"
+ },
+ "unknown_path_404": {
+  "pass": true,
+  "detail": "404"
+ }
+}
