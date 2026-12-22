@@ -18,7 +18,7 @@ Branch `claude/admiring-cannon-ijbarf`, baseline `4895fad`. Pushed to the branch
 ## Verification at the last commit
 
 - `ruff check .`, `ruff format --check .`, `mypy recalldb`, `actionlint`: clean.
-- `pytest`: 94 passed, 1 skipped (the opt-in real-model test), against the local pgvector 0.6.0 cluster and against the Compose pgvector 0.8.0 container.
+- `pytest`: 94 passed, 1 skipped (the opt-in real-model test), against the local pgvector 0.6.0 cluster. Before the relevance check, the then 88 tests also passed against the Compose pgvector 0.8.0 container; CI runs them on 0.8.0.
 - `REAL_MODEL=1 pytest tests/test_real_model.py`: 1 passed, on both databases.
 - README quick start, run end to end on the Compose database: `python app.py` printed the expected 0.412 / 1.0 / 1.0 and 10 / 0 / 0; `serve`, `/answer`, `/search`, `ingest` and `documents` all answered.
 - Hosted GitHub Actions fast job: passed on the pull request.
