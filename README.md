@@ -6,6 +6,11 @@ Python, FastAPI, PostgreSQL + pgvector, sentence-transformers (MiniLM embeddings
 
 ![Demo: a v1-only question answered with the v1 quotation; a comparison answered with one quotation from each release (2 retries in v1, 5 in v2); the v2 citation opening the stored source with the cited lines highlighted; and "weather forecast" answered with "Insufficient evidence"](docs/screenshots/demo.gif)
 
+## Audit a quoted answer
+
+Use [the query examples](docs/USAGE.md) to search for a term shared by two versions. Open a citation and check its version, line range and exact wording. If the right passage never appears, trace retrieval in [the architecture guide](docs/ARCHITECTURE.md). If it appears but fails to support the answer, inspect the evidence selection step. [Evaluation results](docs/RESULTS.md) give context for both checks.
+
+
 ## Why
 
 Teams keep several releases of the same manual or API reference live at once, and ordinary search and "chat with your docs" tools handle that badly:
