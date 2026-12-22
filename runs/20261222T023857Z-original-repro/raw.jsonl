@@ -1,0 +1,318 @@
+{"kind":"latency","mode":"hybrid","query":"burst_cap","ms":6.068961999517342}
+{"kind":"latency","mode":"hybrid","query":"How many requests are allowed in a spike?","ms":6.71749000048294}
+{"kind":"latency","mode":"hybrid","query":"lunar eclipse","ms":6.736148000527464}
+{"kind":"latency","mode":"hybrid","query":"cache_ttl","ms":9.461584999371553}
+{"kind":"latency","mode":"hybrid","query":"When are stored cache entries invalidated?","ms":6.925100000444218}
+{"kind":"latency","mode":"hybrid","query":"Compare seconds before cached values expire","ms":8.784620999904291}
+{"kind":"latency","mode":"hybrid","query":"batch_size","ms":6.260249000661133}
+{"kind":"latency","mode":"hybrid","query":"How many records are ingested together?","ms":6.6216570003234665}
+{"kind":"latency","mode":"hybrid","query":"football scores","ms":5.692970000382047}
+{"kind":"latency","mode":"hybrid","query":"poll_ms","ms":5.465500999889628}
+{"kind":"latency","mode":"hybrid","query":"How often is the queue checked?","ms":7.1753219999664}
+{"kind":"latency","mode":"hybrid","query":"Compare queue polling interval in milliseconds","ms":6.339126000057149}
+{"kind":"latency","mode":"hybrid","query":"max_body","ms":4.925239999465703}
+{"kind":"latency","mode":"hybrid","query":"How large can an upload be?","ms":5.301931999383669}
+{"kind":"latency","mode":"hybrid","query":"pastry recipe","ms":4.954779000399867}
+{"kind":"latency","mode":"hybrid","query":"trace_pct","ms":6.645995999861043}
+{"kind":"latency","mode":"hybrid","query":"What fraction of traffic receives tracing?","ms":5.152726000233088}
+{"kind":"latency","mode":"hybrid","query":"Compare percentage of requests traced","ms":7.755181999527849}
+{"kind":"latency","mode":"hybrid","query":"pool_cap","ms":5.0410349995217985}
+{"kind":"latency","mode":"hybrid","query":"How many connections can the database hold?","ms":5.596426000010979}
+{"kind":"latency","mode":"hybrid","query":"stock price","ms":4.83895700017456}
+{"kind":"latency","mode":"text","query":"burst_cap","ms":0.5505999997694744}
+{"kind":"latency","mode":"text","query":"How many requests are allowed in a spike?","ms":0.46320999990712153}
+{"kind":"latency","mode":"text","query":"lunar eclipse","ms":0.45399200007523177}
+{"kind":"latency","mode":"text","query":"cache_ttl","ms":0.4645790004360606}
+{"kind":"latency","mode":"text","query":"When are stored cache entries invalidated?","ms":0.43224100045335945}
+{"kind":"latency","mode":"text","query":"Compare seconds before cached values expire","ms":0.5500560000655241}
+{"kind":"latency","mode":"text","query":"batch_size","ms":0.43019900022045476}
+{"kind":"latency","mode":"text","query":"How many records are ingested together?","ms":0.4007560000900412}
+{"kind":"latency","mode":"text","query":"football scores","ms":0.45784900066792034}
+{"kind":"latency","mode":"text","query":"poll_ms","ms":0.4612020002241479}
+{"kind":"latency","mode":"text","query":"How often is the queue checked?","ms":0.3759239998544217}
+{"kind":"latency","mode":"text","query":"Compare queue polling interval in milliseconds","ms":0.4809740003111074}
+{"kind":"latency","mode":"text","query":"max_body","ms":0.45908900028734934}
+{"kind":"latency","mode":"text","query":"How large can an upload be?","ms":0.4361830006018863}
+{"kind":"latency","mode":"text","query":"pastry recipe","ms":0.42849900000874186}
+{"kind":"latency","mode":"text","query":"trace_pct","ms":0.4440139991856995}
+{"kind":"latency","mode":"text","query":"What fraction of traffic receives tracing?","ms":0.38875800055393483}
+{"kind":"latency","mode":"text","query":"Compare percentage of requests traced","ms":0.5017729999963194}
+{"kind":"latency","mode":"text","query":"pool_cap","ms":0.40426199939247454}
+{"kind":"latency","mode":"text","query":"How many connections can the database hold?","ms":0.4292659996281145}
+{"kind":"latency","mode":"text","query":"stock price","ms":0.4352929991000565}
+{"kind":"latency","mode":"semantic","query":"burst_cap","ms":4.673176999858697}
+{"kind":"latency","mode":"semantic","query":"How many requests are allowed in a spike?","ms":5.138376000104472}
+{"kind":"latency","mode":"semantic","query":"lunar eclipse","ms":4.687020999881497}
+{"kind":"latency","mode":"semantic","query":"cache_ttl","ms":4.432961000020441}
+{"kind":"latency","mode":"semantic","query":"When are stored cache entries invalidated?","ms":5.19182300013199}
+{"kind":"latency","mode":"semantic","query":"Compare seconds before cached values expire","ms":5.125839000356791}
+{"kind":"latency","mode":"semantic","query":"batch_size","ms":6.149097000161419}
+{"kind":"latency","mode":"semantic","query":"How many records are ingested together?","ms":4.99761699938972}
+{"kind":"latency","mode":"semantic","query":"football scores","ms":4.524017999756325}
+{"kind":"latency","mode":"semantic","query":"poll_ms","ms":4.717096000604215}
+{"kind":"latency","mode":"semantic","query":"How often is the queue checked?","ms":4.639242999473936}
+{"kind":"latency","mode":"semantic","query":"Compare queue polling interval in milliseconds","ms":5.486746000315179}
+{"kind":"latency","mode":"semantic","query":"max_body","ms":4.513498000051186}
+{"kind":"latency","mode":"semantic","query":"How large can an upload be?","ms":4.7209889999066945}
+{"kind":"latency","mode":"semantic","query":"pastry recipe","ms":4.464503999770386}
+{"kind":"latency","mode":"semantic","query":"trace_pct","ms":4.438287000084529}
+{"kind":"latency","mode":"semantic","query":"What fraction of traffic receives tracing?","ms":5.826283999340376}
+{"kind":"latency","mode":"semantic","query":"Compare percentage of requests traced","ms":5.5767280000509345}
+{"kind":"latency","mode":"semantic","query":"pool_cap","ms":4.404203000376583}
+{"kind":"latency","mode":"semantic","query":"How many connections can the database hold?","ms":4.857724000430608}
+{"kind":"latency","mode":"semantic","query":"stock price","ms":4.6050060000197846}
+{"kind":"latency","mode":"hybrid","query":"burst_cap","ms":6.085826999878918}
+{"kind":"latency","mode":"hybrid","query":"How many requests are allowed in a spike?","ms":11.729142000149295}
+{"kind":"latency","mode":"hybrid","query":"lunar eclipse","ms":5.154495000169845}
+{"kind":"latency","mode":"hybrid","query":"cache_ttl","ms":4.932277999614598}
+{"kind":"latency","mode":"hybrid","query":"When are stored cache entries invalidated?","ms":5.20138699994277}
+{"kind":"latency","mode":"hybrid","query":"Compare seconds before cached values expire","ms":5.54956499945547}
+{"kind":"latency","mode":"hybrid","query":"batch_size","ms":4.6914879994801595}
+{"kind":"latency","mode":"hybrid","query":"How many records are ingested together?","ms":5.119144000673259}
+{"kind":"latency","mode":"hybrid","query":"football scores","ms":4.770730999553052}
+{"kind":"latency","mode":"hybrid","query":"poll_ms","ms":5.928908999521809}
+{"kind":"latency","mode":"hybrid","query":"How often is the queue checked?","ms":4.9191889993380755}
+{"kind":"latency","mode":"hybrid","query":"Compare queue polling interval in milliseconds","ms":5.527203999918129}
+{"kind":"latency","mode":"hybrid","query":"max_body","ms":4.65230400004657}
+{"kind":"latency","mode":"hybrid","query":"How large can an upload be?","ms":5.624143999739317}
+{"kind":"latency","mode":"hybrid","query":"pastry recipe","ms":4.650819000744377}
+{"kind":"latency","mode":"hybrid","query":"trace_pct","ms":4.5781660001011915}
+{"kind":"latency","mode":"hybrid","query":"What fraction of traffic receives tracing?","ms":8.126859000185505}
+{"kind":"latency","mode":"hybrid","query":"Compare percentage of requests traced","ms":5.656033000377647}
+{"kind":"latency","mode":"hybrid","query":"pool_cap","ms":5.269954999675974}
+{"kind":"latency","mode":"hybrid","query":"How many connections can the database hold?","ms":5.189741999856778}
+{"kind":"latency","mode":"hybrid","query":"stock price","ms":7.468419000360882}
+{"kind":"latency","mode":"text","query":"burst_cap","ms":0.5973940005787881}
+{"kind":"latency","mode":"text","query":"How many requests are allowed in a spike?","ms":0.47246200028894236}
+{"kind":"latency","mode":"text","query":"lunar eclipse","ms":0.4989240005670581}
+{"kind":"latency","mode":"text","query":"cache_ttl","ms":0.4119750001336797}
+{"kind":"latency","mode":"text","query":"When are stored cache entries invalidated?","ms":0.43566499971348094}
+{"kind":"latency","mode":"text","query":"Compare seconds before cached values expire","ms":0.44689800051855855}
+{"kind":"latency","mode":"text","query":"batch_size","ms":0.4621269999915967}
+{"kind":"latency","mode":"text","query":"How many records are ingested together?","ms":0.37932099985482637}
+{"kind":"latency","mode":"text","query":"football scores","ms":0.48239400075544836}
+{"kind":"latency","mode":"text","query":"poll_ms","ms":0.40331600030185655}
+{"kind":"latency","mode":"text","query":"How often is the queue checked?","ms":0.45828499969502445}
+{"kind":"latency","mode":"text","query":"Compare queue polling interval in milliseconds","ms":0.6622020000577322}
+{"kind":"latency","mode":"text","query":"max_body","ms":0.598954999986745}
+{"kind":"latency","mode":"text","query":"How large can an upload be?","ms":0.5367700005081133}
+{"kind":"latency","mode":"text","query":"pastry recipe","ms":0.4595059999701334}
+{"kind":"latency","mode":"text","query":"trace_pct","ms":0.4661049997594091}
+{"kind":"latency","mode":"text","query":"What fraction of traffic receives tracing?","ms":0.37388900000223657}
+{"kind":"latency","mode":"text","query":"Compare percentage of requests traced","ms":0.5437950003397418}
+{"kind":"latency","mode":"text","query":"pool_cap","ms":0.4094519999853219}
+{"kind":"latency","mode":"text","query":"How many connections can the database hold?","ms":0.4206829999020556}
+{"kind":"latency","mode":"text","query":"stock price","ms":0.41971999962697737}
+{"kind":"latency","mode":"semantic","query":"burst_cap","ms":6.477584999629471}
+{"kind":"latency","mode":"semantic","query":"How many requests are allowed in a spike?","ms":6.603124000321259}
+{"kind":"latency","mode":"semantic","query":"lunar eclipse","ms":7.925688999421254}
+{"kind":"latency","mode":"semantic","query":"cache_ttl","ms":5.581143000199518}
+{"kind":"latency","mode":"semantic","query":"When are stored cache entries invalidated?","ms":5.3456890000234125}
+{"kind":"latency","mode":"semantic","query":"Compare seconds before cached values expire","ms":8.396527000513743}
+{"kind":"latency","mode":"semantic","query":"batch_size","ms":5.993777999719896}
+{"kind":"latency","mode":"semantic","query":"How many records are ingested together?","ms":5.3734070006612455}
+{"kind":"latency","mode":"semantic","query":"football scores","ms":4.6466060002785525}
+{"kind":"latency","mode":"semantic","query":"poll_ms","ms":4.387713000141957}
+{"kind":"latency","mode":"semantic","query":"How often is the queue checked?","ms":5.514387000403076}
+{"kind":"latency","mode":"semantic","query":"Compare queue polling interval in milliseconds","ms":5.375761999857787}
+{"kind":"latency","mode":"semantic","query":"max_body","ms":4.565857999295986}
+{"kind":"latency","mode":"semantic","query":"How large can an upload be?","ms":4.821968000214838}
+{"kind":"latency","mode":"semantic","query":"pastry recipe","ms":4.885956000180158}
+{"kind":"latency","mode":"semantic","query":"trace_pct","ms":5.3694630005338695}
+{"kind":"latency","mode":"semantic","query":"What fraction of traffic receives tracing?","ms":5.29820599967934}
+{"kind":"latency","mode":"semantic","query":"Compare percentage of requests traced","ms":4.778122000061558}
+{"kind":"latency","mode":"semantic","query":"pool_cap","ms":4.784931000358483}
+{"kind":"latency","mode":"semantic","query":"How many connections can the database hold?","ms":7.194797000011022}
+{"kind":"latency","mode":"semantic","query":"stock price","ms":4.573346999677597}
+{"kind":"latency","mode":"semantic","query":"burst_cap","ms":4.640842999833694}
+{"kind":"latency","mode":"semantic","query":"How many requests are allowed in a spike?","ms":7.909345000371104}
+{"kind":"latency","mode":"semantic","query":"lunar eclipse","ms":5.265001000225311}
+{"kind":"latency","mode":"semantic","query":"cache_ttl","ms":4.5268229996509035}
+{"kind":"latency","mode":"semantic","query":"When are stored cache entries invalidated?","ms":4.787535000104981}
+{"kind":"latency","mode":"semantic","query":"Compare seconds before cached values expire","ms":4.967204000422498}
+{"kind":"latency","mode":"semantic","query":"batch_size","ms":4.444628999408451}
+{"kind":"latency","mode":"semantic","query":"How many records are ingested together?","ms":4.733957999633276}
+{"kind":"latency","mode":"semantic","query":"football scores","ms":4.386988000078418}
+{"kind":"latency","mode":"semantic","query":"poll_ms","ms":4.376214999865624}
+{"kind":"latency","mode":"semantic","query":"How often is the queue checked?","ms":5.160729999261093}
+{"kind":"latency","mode":"semantic","query":"Compare queue polling interval in milliseconds","ms":6.0446569996202015}
+{"kind":"latency","mode":"semantic","query":"max_body","ms":4.7883350007396075}
+{"kind":"latency","mode":"semantic","query":"How large can an upload be?","ms":5.113211999741907}
+{"kind":"latency","mode":"semantic","query":"pastry recipe","ms":4.858913000134635}
+{"kind":"latency","mode":"semantic","query":"trace_pct","ms":5.397617999733484}
+{"kind":"latency","mode":"semantic","query":"What fraction of traffic receives tracing?","ms":5.862582999725419}
+{"kind":"latency","mode":"semantic","query":"Compare percentage of requests traced","ms":5.839766000462987}
+{"kind":"latency","mode":"semantic","query":"pool_cap","ms":5.365072999666154}
+{"kind":"latency","mode":"semantic","query":"How many connections can the database hold?","ms":6.207827000253019}
+{"kind":"latency","mode":"semantic","query":"stock price","ms":5.32161899991479}
+{"kind":"latency","mode":"hybrid","query":"burst_cap","ms":7.204487000308291}
+{"kind":"latency","mode":"hybrid","query":"How many requests are allowed in a spike?","ms":6.761139999980514}
+{"kind":"latency","mode":"hybrid","query":"lunar eclipse","ms":6.183415999657882}
+{"kind":"latency","mode":"hybrid","query":"cache_ttl","ms":6.107664999944973}
+{"kind":"latency","mode":"hybrid","query":"When are stored cache entries invalidated?","ms":6.621804000133125}
+{"kind":"latency","mode":"hybrid","query":"Compare seconds before cached values expire","ms":7.687895000344724}
+{"kind":"latency","mode":"hybrid","query":"batch_size","ms":6.0677829997075605}
+{"kind":"latency","mode":"hybrid","query":"How many records are ingested together?","ms":6.725680000272405}
+{"kind":"latency","mode":"hybrid","query":"football scores","ms":6.466937000368489}
+{"kind":"latency","mode":"hybrid","query":"poll_ms","ms":6.354940000164788}
+{"kind":"latency","mode":"hybrid","query":"How often is the queue checked?","ms":6.696080999972764}
+{"kind":"latency","mode":"hybrid","query":"Compare queue polling interval in milliseconds","ms":7.043049999992945}
+{"kind":"latency","mode":"hybrid","query":"max_body","ms":6.024739999702433}
+{"kind":"latency","mode":"hybrid","query":"How large can an upload be?","ms":6.759726999916893}
+{"kind":"latency","mode":"hybrid","query":"pastry recipe","ms":6.218556999556313}
+{"kind":"latency","mode":"hybrid","query":"trace_pct","ms":6.162606999168929}
+{"kind":"latency","mode":"hybrid","query":"What fraction of traffic receives tracing?","ms":6.409215000530821}
+{"kind":"latency","mode":"hybrid","query":"Compare percentage of requests traced","ms":6.463216000156535}
+{"kind":"latency","mode":"hybrid","query":"pool_cap","ms":5.786191000879626}
+{"kind":"latency","mode":"hybrid","query":"How many connections can the database hold?","ms":6.56549100040138}
+{"kind":"latency","mode":"hybrid","query":"stock price","ms":5.972689000373066}
+{"kind":"latency","mode":"text","query":"burst_cap","ms":0.5895860003874986}
+{"kind":"latency","mode":"text","query":"How many requests are allowed in a spike?","ms":0.4037830003653653}
+{"kind":"latency","mode":"text","query":"lunar eclipse","ms":0.5240979999143747}
+{"kind":"latency","mode":"text","query":"cache_ttl","ms":0.4884129994024988}
+{"kind":"latency","mode":"text","query":"When are stored cache entries invalidated?","ms":0.39464200017391704}
+{"kind":"latency","mode":"text","query":"Compare seconds before cached values expire","ms":0.41865000002871966}
+{"kind":"latency","mode":"text","query":"batch_size","ms":0.46218700026656734}
+{"kind":"latency","mode":"text","query":"How many records are ingested together?","ms":0.45125999986339593}
+{"kind":"latency","mode":"text","query":"football scores","ms":0.49955299982684664}
+{"kind":"latency","mode":"text","query":"poll_ms","ms":0.38647900055366335}
+{"kind":"latency","mode":"text","query":"How often is the queue checked?","ms":0.4311800003051758}
+{"kind":"latency","mode":"text","query":"Compare queue polling interval in milliseconds","ms":0.4667749999498483}
+{"kind":"latency","mode":"text","query":"max_body","ms":0.4557250003927038}
+{"kind":"latency","mode":"text","query":"How large can an upload be?","ms":0.3501860001051682}
+{"kind":"latency","mode":"text","query":"pastry recipe","ms":0.47567100045853294}
+{"kind":"latency","mode":"text","query":"trace_pct","ms":0.40067400004772935}
+{"kind":"latency","mode":"text","query":"What fraction of traffic receives tracing?","ms":0.4552000000330736}
+{"kind":"latency","mode":"text","query":"Compare percentage of requests traced","ms":0.4385960000945488}
+{"kind":"latency","mode":"text","query":"pool_cap","ms":0.4463719997147564}
+{"kind":"latency","mode":"text","query":"How many connections can the database hold?","ms":0.37088799945195206}
+{"kind":"latency","mode":"text","query":"stock price","ms":0.4870630000368692}
+{"kind":"latency","mode":"hybrid","query":"burst_cap","ms":6.267545999435242}
+{"kind":"latency","mode":"hybrid","query":"How many requests are allowed in a spike?","ms":6.8056609998166095}
+{"kind":"latency","mode":"hybrid","query":"lunar eclipse","ms":6.740722999893478}
+{"kind":"latency","mode":"hybrid","query":"cache_ttl","ms":6.263537999984692}
+{"kind":"latency","mode":"hybrid","query":"When are stored cache entries invalidated?","ms":7.373379000455316}
+{"kind":"latency","mode":"hybrid","query":"Compare seconds before cached values expire","ms":6.7108269995515}
+{"kind":"latency","mode":"hybrid","query":"batch_size","ms":5.563212000197382}
+{"kind":"latency","mode":"hybrid","query":"How many records are ingested together?","ms":6.226999999853433}
+{"kind":"latency","mode":"hybrid","query":"football scores","ms":5.5928849997144425}
+{"kind":"latency","mode":"hybrid","query":"poll_ms","ms":5.525463000594755}
+{"kind":"latency","mode":"hybrid","query":"How often is the queue checked?","ms":5.893054999432934}
+{"kind":"latency","mode":"hybrid","query":"Compare queue polling interval in milliseconds","ms":6.3870169997244375}
+{"kind":"latency","mode":"hybrid","query":"max_body","ms":5.443430999548582}
+{"kind":"latency","mode":"hybrid","query":"How large can an upload be?","ms":6.610852999983763}
+{"kind":"latency","mode":"hybrid","query":"pastry recipe","ms":6.096424000133993}
+{"kind":"latency","mode":"hybrid","query":"trace_pct","ms":5.458169000121416}
+{"kind":"latency","mode":"hybrid","query":"What fraction of traffic receives tracing?","ms":7.305295999685768}
+{"kind":"latency","mode":"hybrid","query":"Compare percentage of requests traced","ms":6.045391999577987}
+{"kind":"latency","mode":"hybrid","query":"pool_cap","ms":5.56631500057847}
+{"kind":"latency","mode":"hybrid","query":"How many connections can the database hold?","ms":6.434338999497413}
+{"kind":"latency","mode":"hybrid","query":"stock price","ms":5.633407000459556}
+{"kind":"latency","mode":"text","query":"burst_cap","ms":0.6188079996718443}
+{"kind":"latency","mode":"text","query":"How many requests are allowed in a spike?","ms":0.41252900064137066}
+{"kind":"latency","mode":"text","query":"lunar eclipse","ms":0.5146769999555545}
+{"kind":"latency","mode":"text","query":"cache_ttl","ms":0.48403700020571705}
+{"kind":"latency","mode":"text","query":"When are stored cache entries invalidated?","ms":0.4427479998412309}
+{"kind":"latency","mode":"text","query":"Compare seconds before cached values expire","ms":0.43120200007251697}
+{"kind":"latency","mode":"text","query":"batch_size","ms":0.5309620000844006}
+{"kind":"latency","mode":"text","query":"How many records are ingested together?","ms":0.4217410005367128}
+{"kind":"latency","mode":"text","query":"football scores","ms":0.49648599997453857}
+{"kind":"latency","mode":"text","query":"poll_ms","ms":0.40154699945560424}
+{"kind":"latency","mode":"text","query":"How often is the queue checked?","ms":0.4344510007285862}
+{"kind":"latency","mode":"text","query":"Compare queue polling interval in milliseconds","ms":0.5175850001251092}
+{"kind":"latency","mode":"text","query":"max_body","ms":0.47832699965510983}
+{"kind":"latency","mode":"text","query":"How large can an upload be?","ms":0.35981700057163835}
+{"kind":"latency","mode":"text","query":"pastry recipe","ms":0.47299499965447467}
+{"kind":"latency","mode":"text","query":"trace_pct","ms":0.44760900073015364}
+{"kind":"latency","mode":"text","query":"What fraction of traffic receives tracing?","ms":0.4396920003273408}
+{"kind":"latency","mode":"text","query":"Compare percentage of requests traced","ms":0.43101699975522934}
+{"kind":"latency","mode":"text","query":"pool_cap","ms":0.4556029998639133}
+{"kind":"latency","mode":"text","query":"How many connections can the database hold?","ms":0.38525500076502794}
+{"kind":"latency","mode":"text","query":"stock price","ms":0.5136970003150054}
+{"kind":"latency","mode":"semantic","query":"burst_cap","ms":6.171341000481334}
+{"kind":"latency","mode":"semantic","query":"How many requests are allowed in a spike?","ms":7.172683999669971}
+{"kind":"latency","mode":"semantic","query":"lunar eclipse","ms":6.447427000239259}
+{"kind":"latency","mode":"semantic","query":"cache_ttl","ms":5.48691099993448}
+{"kind":"latency","mode":"semantic","query":"When are stored cache entries invalidated?","ms":6.059758999981568}
+{"kind":"latency","mode":"semantic","query":"Compare seconds before cached values expire","ms":5.926140999690688}
+{"kind":"latency","mode":"semantic","query":"batch_size","ms":4.89849099994899}
+{"kind":"latency","mode":"semantic","query":"How many records are ingested together?","ms":5.8733890000439715}
+{"kind":"latency","mode":"semantic","query":"football scores","ms":5.174043999431888}
+{"kind":"latency","mode":"semantic","query":"poll_ms","ms":4.914921999443322}
+{"kind":"latency","mode":"semantic","query":"How often is the queue checked?","ms":5.880815000637085}
+{"kind":"latency","mode":"semantic","query":"Compare queue polling interval in milliseconds","ms":6.4056700002765865}
+{"kind":"latency","mode":"semantic","query":"max_body","ms":5.004094000469195}
+{"kind":"latency","mode":"semantic","query":"How large can an upload be?","ms":6.528452999191359}
+{"kind":"latency","mode":"semantic","query":"pastry recipe","ms":5.318430000443186}
+{"kind":"latency","mode":"semantic","query":"trace_pct","ms":5.036085999563511}
+{"kind":"latency","mode":"semantic","query":"What fraction of traffic receives tracing?","ms":5.669495999427454}
+{"kind":"latency","mode":"semantic","query":"Compare percentage of requests traced","ms":9.881746999781171}
+{"kind":"latency","mode":"semantic","query":"pool_cap","ms":5.4759220001869835}
+{"kind":"latency","mode":"semantic","query":"How many connections can the database hold?","ms":5.913287000112177}
+{"kind":"latency","mode":"semantic","query":"stock price","ms":5.4871880001883255}
+{"kind":"latency","mode":"semantic","query":"burst_cap","ms":5.33551999978954}
+{"kind":"latency","mode":"semantic","query":"How many requests are allowed in a spike?","ms":6.153772999823559}
+{"kind":"latency","mode":"semantic","query":"lunar eclipse","ms":7.261210999786272}
+{"kind":"latency","mode":"semantic","query":"cache_ttl","ms":5.351525000151014}
+{"kind":"latency","mode":"semantic","query":"When are stored cache entries invalidated?","ms":5.8943129997715005}
+{"kind":"latency","mode":"semantic","query":"Compare seconds before cached values expire","ms":6.1650880006709485}
+{"kind":"latency","mode":"semantic","query":"batch_size","ms":5.148759999428876}
+{"kind":"latency","mode":"semantic","query":"How many records are ingested together?","ms":5.844216999321361}
+{"kind":"latency","mode":"semantic","query":"football scores","ms":5.224782000368577}
+{"kind":"latency","mode":"semantic","query":"poll_ms","ms":5.493779999596882}
+{"kind":"latency","mode":"semantic","query":"How often is the queue checked?","ms":6.382096999914211}
+{"kind":"latency","mode":"semantic","query":"Compare queue polling interval in milliseconds","ms":7.93961199997284}
+{"kind":"latency","mode":"semantic","query":"max_body","ms":6.210372000168718}
+{"kind":"latency","mode":"semantic","query":"How large can an upload be?","ms":8.42536599975574}
+{"kind":"latency","mode":"semantic","query":"pastry recipe","ms":6.7109029996572644}
+{"kind":"latency","mode":"semantic","query":"trace_pct","ms":6.6314489995420445}
+{"kind":"latency","mode":"semantic","query":"What fraction of traffic receives tracing?","ms":6.724525999743491}
+{"kind":"latency","mode":"semantic","query":"Compare percentage of requests traced","ms":7.184757999311842}
+{"kind":"latency","mode":"semantic","query":"pool_cap","ms":5.719813999348844}
+{"kind":"latency","mode":"semantic","query":"How many connections can the database hold?","ms":6.391175999851839}
+{"kind":"latency","mode":"semantic","query":"stock price","ms":5.444110999633267}
+{"kind":"latency","mode":"text","query":"burst_cap","ms":0.7392520001303637}
+{"kind":"latency","mode":"text","query":"How many requests are allowed in a spike?","ms":0.45494400001189206}
+{"kind":"latency","mode":"text","query":"lunar eclipse","ms":0.5632840002363082}
+{"kind":"latency","mode":"text","query":"cache_ttl","ms":0.429791999522422}
+{"kind":"latency","mode":"text","query":"When are stored cache entries invalidated?","ms":0.44489199990493944}
+{"kind":"latency","mode":"text","query":"Compare seconds before cached values expire","ms":0.44052799967175815}
+{"kind":"latency","mode":"text","query":"batch_size","ms":0.4747659995700815}
+{"kind":"latency","mode":"text","query":"How many records are ingested together?","ms":0.3929980002794764}
+{"kind":"latency","mode":"text","query":"football scores","ms":0.48053600039565936}
+{"kind":"latency","mode":"text","query":"poll_ms","ms":0.41618799969000975}
+{"kind":"latency","mode":"text","query":"How often is the queue checked?","ms":0.43321600060153287}
+{"kind":"latency","mode":"text","query":"Compare queue polling interval in milliseconds","ms":0.4633859998648404}
+{"kind":"latency","mode":"text","query":"max_body","ms":0.3928819996872335}
+{"kind":"latency","mode":"text","query":"How large can an upload be?","ms":0.4529649995674845}
+{"kind":"latency","mode":"text","query":"pastry recipe","ms":0.43727400043280795}
+{"kind":"latency","mode":"text","query":"trace_pct","ms":0.4583290001392015}
+{"kind":"latency","mode":"text","query":"What fraction of traffic receives tracing?","ms":0.3696080002555391}
+{"kind":"latency","mode":"text","query":"Compare percentage of requests traced","ms":0.4930949999106815}
+{"kind":"latency","mode":"text","query":"pool_cap","ms":0.6934029997864855}
+{"kind":"latency","mode":"text","query":"How many connections can the database hold?","ms":0.48240199976135045}
+{"kind":"latency","mode":"text","query":"stock price","ms":0.4996529996788013}
+{"kind":"latency","mode":"hybrid","query":"burst_cap","ms":6.971621999582567}
+{"kind":"latency","mode":"hybrid","query":"How many requests are allowed in a spike?","ms":7.788871999764524}
+{"kind":"latency","mode":"hybrid","query":"lunar eclipse","ms":6.940362000023015}
+{"kind":"latency","mode":"hybrid","query":"cache_ttl","ms":6.480269999883603}
+{"kind":"latency","mode":"hybrid","query":"When are stored cache entries invalidated?","ms":7.768345999465964}
+{"kind":"latency","mode":"hybrid","query":"Compare seconds before cached values expire","ms":7.300692999706371}
+{"kind":"latency","mode":"hybrid","query":"batch_size","ms":8.14042599995446}
+{"kind":"latency","mode":"hybrid","query":"How many records are ingested together?","ms":6.915676000062376}
+{"kind":"latency","mode":"hybrid","query":"football scores","ms":6.4188540000031935}
+{"kind":"latency","mode":"hybrid","query":"poll_ms","ms":12.127439000323648}
+{"kind":"latency","mode":"hybrid","query":"How often is the queue checked?","ms":6.805672999689705}
+{"kind":"latency","mode":"hybrid","query":"Compare queue polling interval in milliseconds","ms":7.003130999692075}
+{"kind":"latency","mode":"hybrid","query":"max_body","ms":5.8324060000813915}
+{"kind":"latency","mode":"hybrid","query":"How large can an upload be?","ms":5.826594000609475}
+{"kind":"latency","mode":"hybrid","query":"pastry recipe","ms":6.207145000189485}
+{"kind":"latency","mode":"hybrid","query":"trace_pct","ms":6.073348999962036}
+{"kind":"latency","mode":"hybrid","query":"What fraction of traffic receives tracing?","ms":6.484731000455213}
+{"kind":"latency","mode":"hybrid","query":"Compare percentage of requests traced","ms":6.263035999836575}
+{"kind":"latency","mode":"hybrid","query":"pool_cap","ms":5.712889000278665}
+{"kind":"latency","mode":"hybrid","query":"How many connections can the database hold?","ms":7.271338999998989}
+{"kind":"latency","mode":"hybrid","query":"stock price","ms":6.210806999661145}
+{"kind":"quality","mode":"text","recall5":0.4117647058823529,"mrr":0.4117647058823529,"abstention_errors":10,"p95_ms":0.5958324005405302,"p50_ms":0.45399200007523177,"latency_samples":105,"threshold":0.34,"encoder":"minilm"}
+{"kind":"quality","mode":"semantic","recall5":1.0,"mrr":1.0,"abstention_errors":0,"p95_ms":7.779718200254136,"p50_ms":5.3694630005338695,"latency_samples":105,"threshold":0.34,"encoder":"minilm"}
+{"kind":"quality","mode":"hybrid","recall5":1.0,"mrr":1.0,"abstention_errors":0,"p95_ms":8.059261600101307,"p50_ms":6.226999999853433,"latency_samples":105,"threshold":0.34,"encoder":"minilm"}

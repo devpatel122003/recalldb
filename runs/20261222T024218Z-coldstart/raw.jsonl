@@ -1,0 +1,12 @@
+{"kind":"coldstart","case":"text","trial":0,"process_wall_ms":268.52851700004976,"import_ms":193.1441149999955,"first_query_ms":13.818237999657867,"second_query_ms":1.0472000003574067}
+{"kind":"coldstart","case":"semantic","trial":0,"process_wall_ms":5396.648801000083,"import_ms":207.3507889999746,"first_query_ms":4071.556068999598,"second_query_ms":8.902411000235588}
+{"kind":"coldstart","case":"hybrid","trial":0,"process_wall_ms":5337.106932999632,"import_ms":191.5065359999062,"first_query_ms":4006.820950000474,"second_query_ms":9.932212999956391}
+{"kind":"coldstart","case":"hybrid+rerank","trial":0,"process_wall_ms":5498.355373000777,"import_ms":197.80590400023357,"first_query_ms":4199.47984800001,"second_query_ms":54.84241399972234}
+{"kind":"coldstart","case":"semantic","trial":1,"process_wall_ms":5193.483152000226,"import_ms":181.67506300051173,"first_query_ms":3901.384732999759,"second_query_ms":10.271271000419802}
+{"kind":"coldstart","case":"hybrid","trial":1,"process_wall_ms":5373.417099000108,"import_ms":208.0986880000637,"first_query_ms":4091.062425999553,"second_query_ms":9.457981000196014}
+{"kind":"coldstart","case":"hybrid+rerank","trial":1,"process_wall_ms":5655.563618999622,"import_ms":203.985771000589,"first_query_ms":4367.330360999404,"second_query_ms":54.700611000043864}
+{"kind":"coldstart","case":"text","trial":1,"process_wall_ms":265.73068199923,"import_ms":187.74157600000763,"first_query_ms":14.414926999961608,"second_query_ms":0.7383640004263725}
+{"kind":"coldstart","case":"hybrid","trial":2,"process_wall_ms":5406.466974000068,"import_ms":188.9115869998932,"first_query_ms":4118.645741999899,"second_query_ms":12.991681000130484}
+{"kind":"coldstart","case":"hybrid+rerank","trial":2,"process_wall_ms":5505.594588999884,"import_ms":190.266846000668,"first_query_ms":4232.3293849995025,"second_query_ms":41.070268000112264}
+{"kind":"coldstart","case":"text","trial":2,"process_wall_ms":261.0846469997341,"import_ms":180.16761199942266,"first_query_ms":13.159271999938937,"second_query_ms":1.1622120000538416}
+{"kind":"coldstart","case":"semantic","trial":2,"process_wall_ms":5297.286556000472,"import_ms":193.84197700037475,"first_query_ms":4023.6036509995756,"second_query_ms":9.247082000001683}

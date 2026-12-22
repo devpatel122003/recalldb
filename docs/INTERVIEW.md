@@ -42,11 +42,11 @@ topic" and "fact present" look alike to an embedding similarity threshold.
 
 | Situation | Where the time goes | Source |
 |---|---|---|
-| Small corpus, hybrid, warm | Query embedding about 4.6 ms of 6.3 ms total (p50 stage medians, 115 requests) | `runs/*-quality-versioned-held/raw.jsonl`, `stages` field |
-| Same, with cross-encoder | Reranking about 36 ms of 45 ms | same run |
-| 100,000 passages, exact vector scan | The scan itself, about 73 ms p50 | `runs/*-scale-100000` |
+| Small corpus, hybrid, warm | Query embedding about 5.4 ms of 7.4 ms total (p50 stage medians, 115 requests) | `runs/*-quality-versioned-held/raw.jsonl`, `stages` field |
+| Same, with cross-encoder | Reranking about 54 ms of 66 ms | same run |
+| 100,000 passages, exact vector scan | The scan itself, about 70 ms p50 | `runs/*-scale-100000` |
 | Fresh process | First neural query about 4 s (PyTorch and model load) | `runs/*-coldstart` |
-| Ingestion | Embedding: about 230 passages per second on 4 CPUs | `runs/*-scale-100000` manifest and raw ingest row |
+| Ingestion | Embedding: about 180 passages per second on 4 CPUs, nothing cached | `runs/*-scale-100000` manifest and raw ingest row |
 
 The cheapest real improvements, in order: warm the model at server start (cold
 start), cache query vectors across users (already per process), use HNSW once a
@@ -59,7 +59,7 @@ None of this was run; it is what I would expect and what I would measure next.
 
 * **10x passages (1,000,000).** An exact scan grows roughly linearly with rows,
   so it stops being acceptable; HNSW becomes necessary. At 100,000 passages HNSW
-  with `ef_search=80` kept about 85% of the exact top 10 on the synthetic set,
+  with `ef_search=80` kept about 84% of the exact top 10 on the synthetic set,
   which is too lossy for citations without testing on real documents. Index size
   was about 2 KB per passage at 100,000; memory for the index would need to be
   checked against `shared_buffers`.
@@ -68,7 +68,7 @@ None of this was run; it is what I would expect and what I would measure next.
   couple of hundred queries per second at best; beyond that, batch query
   embeddings or run several workers. PostgreSQL work per query is small on the
   test sets.
-* **10x ingestion.** Embedding dominates at about 230 passages per second. A
+* **10x ingestion.** Embedding dominates at about 180 passages per second. A
   GPU or a smaller model would be the lever; the generation design means a slow
   rebuild never blocks reads.
 

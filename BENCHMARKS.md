@@ -45,6 +45,13 @@ reproduce exactly, from the old code
 ([docs/evidence](docs/evidence/README.md)) and from the rewrite:
 
 <!-- results:original -->
+| Mode | Recall@5 | MRR | Abstention errors (of 21) | p50 ms | p95 ms |
+|---|---|---|---|---|---|
+| text | 0.412 | 0.412 | 10 | 0.5 | 0.6 |
+| semantic | 1.000 | 1.000 | 0 | 5.4 | 7.8 |
+| hybrid | 1.000 | 1.000 | 0 | 6.2 | 8.1 |
+
+17 answerable and 4 unanswerable held-out questions, fixed threshold 0.34 as in the first version, 105 warm latency samples per mode. Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T023857Z-original-repro/raw.jsonl](runs/20261222T023857Z-original-repro/raw.jsonl).
 <!-- /results:original -->
 
 **Why the old latency gap was not real.** The original script ran text, then
@@ -73,6 +80,38 @@ that answered, plus answers citing a passage that contains no judged span.
 covers a judged span and resolves to identical stored text.
 
 <!-- results:versioned -->
+| Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| text/heading | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.1 | 1.8 |
+| text+rerank/heading | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.9 | 17.5 |
+| text/window | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 1.2 | 2.1 |
+| text+rerank/window | 0.444 | 0.444 | 0.444 | 0.444 | 10/18 | 0/23 | 8/8 | 2.3 | 25.3 |
+| bm25/heading | 1.000 | 1.000 | 0.963 | 0.972 | 14/18 | 0/23 | 4/4 | 0.2 | 0.5 |
+| bm25+expand/heading | 1.000 | 1.000 | 1.000 | 1.000 | 14/18 | 0/23 | 4/4 | 0.3 | 0.7 |
+| bm25+rerank/heading | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 21.8 | 61.8 |
+| bm25+rerank+expand/heading | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 34.1 | 63.2 |
+| bm25/window | 1.000 | 1.000 | 0.903 | 0.934 | 14/18 | 0/23 | 4/4 | 0.2 | 0.6 |
+| bm25+expand/window | 1.000 | 1.000 | 0.891 | 0.925 | 14/18 | 0/23 | 4/4 | 0.4 | 0.8 |
+| bm25+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 39.9 | 112.7 |
+| bm25+rerank+expand/window | 1.000 | 1.000 | 0.935 | 0.959 | 14/18 | 0/23 | 4/4 | 45.7 | 108.3 |
+| semantic/heading | 0.972 | 0.972 | 0.956 | 0.958 | 0/18 | 5/23 | 17/18 | 7.4 | 12.0 |
+| semantic+rerank/heading | 0.972 | 0.972 | 0.898 | 0.918 | 0/18 | 6/23 | 16/18 | 61.1 | 76.3 |
+| semantic/window | 1.000 | 1.000 | 0.944 | 0.962 | 0/18 | 6/23 | 17/18 | 7.2 | 10.4 |
+| semantic+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 94.9 | 119.6 |
+| hybrid/heading | 0.972 | 0.972 | 0.956 | 0.958 | 0/18 | 5/23 | 17/18 | 7.5 | 9.5 |
+| hybrid+rerank/heading | 0.972 | 0.972 | 0.898 | 0.918 | 0/18 | 6/23 | 16/18 | 65.8 | 80.3 |
+| hybrid/window | 1.000 | 1.000 | 0.944 | 0.962 | 0/18 | 6/23 | 17/18 | 8.0 | 10.9 |
+| hybrid+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 113.0 | 133.3 |
+| hybrid_bm25/heading | 0.972 | 1.000 | 0.963 | 0.974 | 0/18 | 5/23 | 17/18 | 6.7 | 10.0 |
+| hybrid_bm25+expand/heading | 0.972 | 1.000 | 0.963 | 0.974 | 0/18 | 5/23 | 17/18 | 6.5 | 10.1 |
+| hybrid_bm25+rerank/heading | 1.000 | 1.000 | 0.898 | 0.935 | 0/18 | 6/23 | 16/18 | 65.0 | 76.0 |
+| hybrid_bm25+rerank+expand/heading | 1.000 | 1.000 | 0.898 | 0.935 | 0/18 | 6/23 | 16/18 | 62.1 | 77.0 |
+| hybrid_bm25/window | 1.000 | 1.000 | 0.972 | 0.979 | 0/18 | 5/23 | 18/18 | 7.5 | 10.3 |
+| hybrid_bm25+expand/window | 1.000 | 1.000 | 0.972 | 0.976 | 0/18 | 5/23 | 18/18 | 7.8 | 10.4 |
+| hybrid_bm25+rerank/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 109.2 | 126.8 |
+| hybrid_bm25+rerank+expand/window | 1.000 | 1.000 | 0.935 | 0.959 | 0/18 | 5/23 | 18/18 | 106.2 | 125.7 |
+
+23 held-split queries from the `versioned` set, 5 timed rounds (115 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T023904Z-quality-versioned-held/raw.jsonl](runs/20261222T023904Z-quality-versioned-held/raw.jsonl).
 <!-- /results:versioned -->
 
 ![nDCG@10 against p50 latency per configuration](docs/results/accuracy-vs-latency.svg)
@@ -107,6 +146,14 @@ One judgment was also corrected: the FAQ copy genuinely states the v1 metrics
 port, so it was added as a relevant passage for that question.
 
 <!-- results:fixes -->
+| Configuration | Run | MRR | nDCG@10 | Missed answers | False answers | Correct citations |
+|---|---|---|---|---|---|---|
+| semantic/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.833 | 0.869 | 1 | 8 | 13/17 |
+| semantic/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
+| hybrid/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.898 | 0.917 | 1 | 6 | 15/17 |
+| hybrid/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.956 | 0.958 | 0 | 5 | 17/18 |
+| hybrid_bm25/heading | [before](runs/20261222T015116Z-quality-versioned-held-before-fixes) | 0.806 | 0.859 | 1 | 10 | 11/17 |
+| hybrid_bm25/heading | [after](runs/20261222T023904Z-quality-versioned-held) | 0.963 | 0.974 | 0 | 5 | 17/18 |
 <!-- /results:fixes -->
 
 Remaining known failure in the default configuration: for "metrics port changed
@@ -117,6 +164,16 @@ passage per release.
 ## 3. Original fixtures, full metric set
 
 <!-- results:original-full -->
+| Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| text/heading | 0.412 | 0.412 | 0.412 | 0.412 | 10/17 | 0/21 | 7/7 | 0.5 | 0.8 |
+| bm25/heading | 0.882 | 0.882 | 0.882 | 0.882 | 10/17 | 0/21 | 7/7 | 0.1 | 0.3 |
+| semantic/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 6.9 | 9.5 |
+| hybrid/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 5.8 | 8.2 |
+| hybrid+rerank/heading | 1.000 | 1.000 | 1.000 | 1.000 | 0/17 | 0/21 | 17/17 | 42.9 | 50.6 |
+| hybrid_bm25/heading | 1.000 | 1.000 | 0.971 | 0.978 | 0/17 | 1/21 | 16/17 | 6.7 | 8.4 |
+
+21 held-split queries from the `original` set, 5 timed rounds (105 latency samples per row, caches cleared before each request, configuration order shuffled each round). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T024118Z-quality-original-held/raw.jsonl](runs/20261222T024118Z-quality-original-held/raw.jsonl).
 <!-- /results:original-full -->
 
 Every v1/v2 pair differs only in one number, and most questions carry a version
@@ -126,6 +183,15 @@ This is why semantic and hybrid tied in the first version.
 ## 4. BEIR SciFact (public, opt-in)
 
 <!-- results:scifact -->
+| Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | p50 ms | p95 ms |
+|---|---|---|---|---|---|---|
+| text | 0.043 | 0.043 | 0.043 | 0.043 | 0.7 | 0.9 |
+| bm25 | 0.712 | 0.761 | 0.618 | 0.644 | 7.8 | 15.2 |
+| semantic | 0.729 | 0.814 | 0.629 | 0.666 | 59.7 | 70.0 |
+| hybrid | 0.729 | 0.814 | 0.639 | 0.674 | 60.8 | 71.0 |
+| hybrid_bm25 | 0.775 | 0.834 | 0.665 | 0.698 | 70.4 | 82.5 |
+
+BEIR SciFact test split: 300 queries with official relevance judgments over 5,183 abstracts, document-level metrics (a document's rank is its best chunk's rank). Revision `64d39bf045` (dirty), Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 7. Raw: [runs/20261222T021815Z-quality-scifact-test/raw.jsonl](runs/20261222T021815Z-quality-scifact-test/raw.jsonl).
 <!-- /results:scifact -->
 
 Text mode's all-terms query almost never matches a full scientific claim. This
@@ -136,6 +202,14 @@ committed; license note in `evaluation/datasets.py`.
 ## 5. Cold start
 
 <!-- results:coldstart -->
+| Case | Import ms (median) | First query ms (median) | Second query ms (median) | Trials |
+|---|---|---|---|---|
+| text | 188 | 14 | 1.0 | 3 |
+| semantic | 194 | 4024 | 9.2 | 3 |
+| hybrid | 192 | 4091 | 9.9 | 3 |
+| hybrid+rerank | 198 | 4232 | 54.7 | 3 |
+
+Fresh Python process per trial; the OS file cache was warm. Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed None. Raw: [runs/20261222T024218Z-coldstart/raw.jsonl](runs/20261222T024218Z-coldstart/raw.jsonl).
 <!-- /results:coldstart -->
 
 The first neural query in a new process pays about 4 s, mostly loading PyTorch
@@ -150,9 +224,31 @@ with an exact scan of the same rows. "Recall@10 vs exact" is approximation
 loss only; it says nothing about relevance.
 
 <!-- results:scale-10000 -->
+| Strategy | Recall@10 vs exact (mean) | Worst query | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|---|
+| exact | 1.0000 | 1.0 | 14.20 | 15.95 | 17.76 |
+| HNSW ef_search=10 | 0.6505 | 0.0 | 0.39 | 0.52 | 0.65 |
+| HNSW ef_search=20 | 0.7775 | 0.2 | 0.50 | 0.64 | 0.79 |
+| HNSW ef_search=40 | 0.9020 | 0.5 | 0.69 | 0.86 | 1.12 |
+| HNSW ef_search=80 | 0.9525 | 0.6 | 1.00 | 1.18 | 1.78 |
+| HNSW ef_search=160 | 0.9850 | 0.8 | 1.51 | 1.78 | 2.13 |
+| HNSW ef_search=320 | 0.9965 | 0.8 | 2.84 | 3.40 | 4.54 |
+
+10,000 synthetic chunks, 200 query vectors, 5 rounds (1000 samples per row). HNSW m=16, ef_construction=64: build 1.5 s, index 20.5 MB, PostgreSQL backend peak RSS 121 MB. Reindex 37 s (270 chunks/s; 10,000 passages embedded with MiniLM, 0 vectors reused from the cache). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 42. Raw: [runs/20261222T025636Z-scale-10000/raw.jsonl](runs/20261222T025636Z-scale-10000/raw.jsonl).
 <!-- /results:scale-10000 -->
 
 <!-- results:scale-100000 -->
+| Strategy | Recall@10 vs exact (mean) | Worst query | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|---|
+| exact | 1.0000 | 1.0 | 69.50 | 78.89 | 85.05 |
+| HNSW ef_search=10 | 0.4585 | 0.0 | 0.99 | 1.51 | 2.00 |
+| HNSW ef_search=20 | 0.5905 | 0.1 | 1.35 | 1.93 | 2.81 |
+| HNSW ef_search=40 | 0.7180 | 0.1 | 2.01 | 2.61 | 3.20 |
+| HNSW ef_search=80 | 0.8365 | 0.1 | 3.28 | 4.06 | 5.09 |
+| HNSW ef_search=160 | 0.9285 | 0.6 | 5.79 | 7.50 | 8.81 |
+| HNSW ef_search=320 | 0.9710 | 0.7 | 10.63 | 13.21 | 14.76 |
+
+100,000 synthetic chunks, 200 query vectors, 5 rounds (1000 samples per row). HNSW m=16, ef_construction=64: build 30.5 s, index 204.8 MB, PostgreSQL backend peak RSS 377 MB. Reindex 553 s (181 chunks/s; 100,000 passages embedded with MiniLM, 0 vectors reused from the cache). Revision `05fa6e0b77`, Intel(R) Xeon(R) Processor, 4 logical CPUs, Python 3.12.3, PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1), pgvector 0.6.0, seed 42. Raw: [runs/20261222T024352Z-scale-100000/raw.jsonl](runs/20261222T024352Z-scale-100000/raw.jsonl).
 <!-- /results:scale-100000 -->
 
 ![HNSW recall against exact search versus p50 latency](docs/results/hnsw-recall-vs-latency.svg)
@@ -177,6 +273,9 @@ that fixes abstention.
 | `runs/*-scale-10000-INVALID` | Prepared-plan reuse made exact and HNSW share one plan (see its NOTE.md) |
 | `runs/20261222T022350Z-scale-10000` | Aborted by its own guard: stale statistics, planner skipped HNSW (NOTE.md) |
 | `runs/*-quality-versioned-held-before-fixes` | Used only in the before/after table above |
+| `runs/20261222T020124Z-scale-10000`, `runs/20261222T020222Z-scale-100000` | Superseded: timed two `SET` round trips per query, and the ingest rate came partly from cached vectors (NOTE.md) |
+| `runs/20261222T022529Z-scale-100000` | Stopped by hand after the review finding above (NOTE.md) |
+| `runs/20261222T0154*`, `runs/20261222T0156*`, `runs/20261222T0157*` | Earlier clean runs of the same scripts, superseded by the reruns after the review fixes; quality numbers were identical |
 | Older `scale-*` and quality runs without a NOTE | Superseded by a newer run of the same name; kept for audit |
 
 ## Environment of the recorded runs

@@ -17,6 +17,7 @@ A question with no evidence gets no answer:
 ## What the evaluation found
 
 <!-- results:headline -->
+On 23 held-out questions over versioned documents ([run](runs/20261222T023904Z-quality-versioned-held), [method](BENCHMARKS.md)), the default hybrid search put 21 of 22 judged passages in the top 10 and abstained on 0 of 18 answerable questions. 4 of the 5 questions whose answer does not exist in the requested release were still answered: a similarity threshold cannot tell "same topic" from "fact present", so abstention is the weak part. On the public BEIR SciFact test set (300 queries, [run](runs/20261222T021815Z-quality-scifact-test)), the best nDCG@10 came from `hybrid_bm25` (0.698); embeddings alone scored 0.666 and BM25 alone 0.644.
 <!-- /results:headline -->
 
 ![Scatter plot of nDCG@10 against p50 latency for every configuration on the held-out version-aware set](docs/results/accuracy-vs-latency.svg)
@@ -98,7 +99,7 @@ flowchart LR
 * Comparisons cite the first passing passage per release, which is sometimes an overview section rather than the changed line.
 * Principals are simulated with a request header; there is no authentication. Do not expose the server beyond localhost.
 * No OCR: scanned PDFs are rejected with a reason. No URL crawling by design.
-* Exact vector search is used on the request path. At 100,000 synthetic passages an exact scan took about 73 ms p50 on the benchmark machine; HNSW is measured in [BENCHMARKS.md](BENCHMARKS.md) but not enabled.
+* Exact vector search is used on the request path. At 100,000 synthetic passages an exact scan took about 70 ms p50 on the benchmark machine; HNSW is measured in [BENCHMARKS.md](BENCHMARKS.md) but not enabled.
 * The evaluation sets are small and authored for this project (20 + 24 documents, 30 + 35 questions). They test version handling, not general retrieval quality; SciFact is the only public benchmark.
 
 ## More

@@ -15,7 +15,7 @@ Neither half of that held up.
 warmup. Running the unmodified code in both orders showed the first query that
 needs the embedding model pays about 4.1 s to load it, whichever mode that is.
 With only 17 samples, one 4 s outlier sets p95. Warmed and in shuffled order,
-semantic and hybrid were within a millisecond of each other at the median.
+semantic and hybrid took 5.4 ms and 6.2 ms at the median (`runs/20261222T023857Z-original-repro`).
 
 **Accuracy.** In the 20 fixture documents, each v1/v2 pair differs by one number,
 and most questions are filtered to one version, which leaves ten candidate
