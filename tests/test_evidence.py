@@ -1,0 +1,97 @@
+"""Answers: comparisons, missing evidence, conflicts, stale citations, calibration."""
+
+from __future__ import annotations
+
+import json
+
+from conftest import unique, write_docs
+
+from recalldb import config, evidence, indexing
+from recalldb.sources import read_folder
+
+
+def hit(i, doc, version, body, **scores):
+    return dict(id=i, doc=doc, version=version, body=body, citation=f"/source/c/{i}", section=doc,
+                char_start=0, char_end=len(body), line_start=1, line_end=1, **scores)
+
+
+V1 = hit("r-v1-0", "retry", "v1", "# retry\nIn v1, retry_limit is 2.", semantic=0.8)
+V2 = hit("r-v2-0", "retry", "v2", "# retry\nIn v2, retry_limit is 5.", semantic=0.7)
+OFF = hit("w-v1-0", "weather", "v1", "# weather\nsunny", semantic=0.1)
+
+
+def test_comparison_needs_both_releases():
+    a = evidence.answer("which retry setting changed?", [V1, V2], 0.34)
+    assert [p["version"] for p in a["passages"]] == ["v1", "v2"] and not a["missing"]
+    assert [q["text"] for q in a["quotes"]] == ["In v1, retry_limit is 2.", "In v2, retry_limit is 5."]
+
+
+def test_comparison_with_one_side_reports_missing_and_no_conclusion():
+    a = evidence.answer("which retry setting changed?", [V1], 0.34, doc_versions=lambda d: ["v1", "v2"])
+    assert a["passages"] == [] and a["missing"] == ["v2"]
+    assert a["quotes"][0]["version"] == "v1"  # what was found is still shown
+    assert a["reason"] == "Insufficient evidence: no supporting passage for v2"
+
+
+def test_explicit_versions_pair():
+    a = evidence.answer("retry_limit", [V1, V2], 0.34, versions=["v2", "v3"])
+    assert a["missing"] == ["v3"] and a["passages"] == []
+
+
+def test_version_disagreement_shows_both_values():
+    a = evidence.answer("compare retry_limit", [V2, V1], 0.34)
+    values = {q["version"]: q["text"] for q in a["quotes"]}
+    assert "2" in values["v1"] and "5" in values["v2"]
+
+
+def test_below_threshold_abstains():
+    a = evidence.answer("weather forecast", [OFF], 0.34)
+    assert a["passages"] == [] and a["reason"] == "Insufficient evidence"
+
+
+def test_conflicting_sources_flagged():
+    other = hit("x-v1-0", "retry-copy", "v1", "# retry\nIn v1, retry_limit is 3.", semantic=0.79)
+    other["section"] = V1["section"]
+    a = evidence.answer("retry_limit", [V1, other], 0.34)
+    assert a["conflicts"] == [{"version": "v1", "section": "retry", "ids": ["r-v1-0", "x-v1-0"]}]
+
+
+def test_quote_offsets_point_into_source():
+    q = evidence.quote(V1, "retry_limit")
+    assert V1["body"][q["char_start"] : q["char_end"]] == q["text"]
+
+
+def test_calibration_file_overrides_default(tmp_path):
+    assert evidence.load_calibration("nope", tmp_path) == {"semantic_threshold": 0.34, "calibrated": False, "file": None}
+    (tmp_path / "rev.json").write_text(json.dumps({"semantic_threshold": 0.5}))
+    assert evidence.load_calibration("rev", tmp_path)["semantic_threshold"] == 0.5
+
+
+def test_answer_endpoint_comparison_on_fixtures(client, manual):
+    a = client.post("/answer", json={"query": "Compare retry_limit", "collection": manual, "mode": "hybrid_bm25"}).json()
+    assert {p["version"] for p in a["passages"]} == {"v1", "v2"}
+    assert {"missing", "conflicts", "quotes", "calibration", "timings"} <= set(a)
+
+
+def test_stale_citation_detected(client, tmp_path, hash_encoder):
+    name = unique("stale")
+    write_docs(tmp_path, {"a-v1.md": "# a\nretry_limit is 2"})
+    indexing.ingest(name, read_folder(tmp_path, config.Limits()), hash_encoder, grant=["demo"], sync=True)
+    cite = client.post("/search", json={"query": "retry_limit", "collection": name}).json()[0]["citation"]
+    assert client.get(cite).status_code == 200
+    write_docs(tmp_path, {"a-v1.md": "# a\nretry_limit is 9"})
+    indexing.ingest(name, read_folder(tmp_path, config.Limits()), hash_encoder, grant=["demo"], sync=True)
+    r = client.get(cite)
+    assert r.status_code == 409 and "stale" in r.text and "is 9" in r.text
+    api = client.get(cite.replace("/source/", "/api/source/")).json()
+    assert api["status"] == "stale"
+    old = client.get(f"/api/document/{name}/a/v1?revision=1").json()
+    assert old["status"] == "superseded" and "is 2" in old["text"]
+
+
+def test_api_source_highlight_offsets(client, manual):
+    h = client.post("/search", json={"query": "lease_ms", "collection": manual, "version": "v1"}).json()[0]
+    src = client.get(h["citation"].replace("/source/", "/api/source/")).json()
+    text = src["document"]["text"]
+    assert text[src["chunk"]["char_start"] : src["chunk"]["char_end"]] == h["body"]
+    assert src["status"] == "current"

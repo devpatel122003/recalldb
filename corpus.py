@@ -67,8 +67,8 @@ topics = [
         "How many connections can the database hold?",
     ),
 ]
-folder = pathlib.Path("docs")
-folder.mkdir(exist_ok=True)
+folder = pathlib.Path("fixtures/manual")
+folder.mkdir(parents=True, exist_ok=True)
 qs = []
 for i, (key, desc, a, b, q) in enumerate(topics):
     ids = []

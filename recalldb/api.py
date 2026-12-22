@@ -1,0 +1,393 @@
+"""HTTP API and the search workspace.
+
+Original contracts kept unchanged (fields are only added):
+  POST /search                      -> list of hits
+  POST /answer                      -> {passages, reason?}
+  GET  /source/{collection}/{id}    -> plain-text passage body
+
+Workspace endpoints live under /api. Every endpoint resolves the principal from
+the X-RecallDB-Principal header and calls access.require before reading data.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query as Q, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, Field
+
+from . import access, config, encoders, evidence, indexing, retrieval
+from .db import connect, reader
+from .encoders import ModelUnavailable
+from .retrieval import Query
+from .sources import SourceError, classify
+
+STATIC = Path(__file__).parent / "static"
+app = FastAPI(title="RecallDB", version="2.0")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+# One ingestion worker: uploads are parsed and embedded one at a time, which bounds
+# peak memory to a single file plus one embedding batch.
+_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ingest")
+_encoder_override: encoders.Encoder | None = None
+_override_lock = threading.Lock()
+
+
+def use_encoder(encoder: encoders.Encoder | None) -> None:
+    """Tests and the offline demo profile swap the embedding model here."""
+    global _encoder_override
+    with _override_lock:
+        _encoder_override = encoder
+
+
+def encoder() -> encoders.Encoder:
+    return _encoder_override or encoders.default_encoder()
+
+
+def principal_of(header: str | None) -> str:
+    p = header or config.default_principal()
+    if not config.PRINCIPAL_RE.match(p):
+        raise HTTPException(400, "invalid principal")
+    return p
+
+
+Principal = Header(default=None, alias="X-RecallDB-Principal")
+
+
+def _not_found() -> HTTPException:
+    return HTTPException(404, "Not found")
+
+
+def _run_search(q: Query, principal: str) -> dict:
+    try:
+        return retrieval.search(q, principal, encoder())
+    except access.NotFound:
+        raise _not_found() from None
+    except ModelUnavailable as exc:
+        raise HTTPException(503, str(exc)) from None
+
+
+def doc_versions(collection: str, doc: str) -> list[str]:
+    rows = reader().execute(
+        "select distinct version from chunks c join collections k on k.name=c.collection "
+        "and c.generation=k.active_generation where c.collection=%s and c.doc=%s",
+        (collection, doc),
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def build_answer(q: Query, principal: str) -> dict:
+    t0 = time.perf_counter()
+    result = _run_search(q, principal)
+    cal = evidence.load_calibration(encoder().revision)
+    threshold = cal["semantic_threshold"]
+    extra: dict[str, list[dict]] = {}
+    comparison = bool(q.versions) or evidence.is_comparison(q.query)
+    if comparison and not q.version:
+        wanted = q.versions
+        if not wanted:
+            ok = [h for h in result["candidates"] if evidence.supports(h, q.query, threshold)]
+            wanted = doc_versions(q.collection, ok[0]["doc"]) if ok else []
+        if len(wanted or []) <= 2:
+            for v in wanted or []:
+                extra[v] = _run_search(q.model_copy(update={"version": v, "versions": None}), principal)["candidates"]
+    out = evidence.answer(
+        q.query, result["candidates"], threshold, q.versions, extra,
+        doc_versions=lambda d: doc_versions(q.collection, d),
+    )
+    out["calibration"] = cal
+    out["generation"] = result["generation"]
+    out["timings"] = dict(result["timings"], answer_total_ms=round((time.perf_counter() - t0) * 1000, 3))
+    return out
+
+
+# --- original contract ------------------------------------------------------------
+
+
+@app.post("/search")
+def search(q: Query, x_principal: str | None = Principal) -> list[dict]:
+    return [retrieval.public_hit(h) for h in _run_search(q, principal_of(x_principal))["hits"]]
+
+
+@app.post("/answer")
+def answer(q: Query, x_principal: str | None = Principal) -> dict:
+    return build_answer(q, principal_of(x_principal))
+
+
+def _resolve(collection: str, ident: str, principal: str, d: str | None) -> dict:
+    try:
+        access.require(principal, collection)
+    except access.NotFound:
+        raise _not_found() from None
+    row = reader().execute(
+        f"select {retrieval.COLUMNS}, c.generation from chunks c join collections k on k.name=c.collection "
+        "and c.generation=k.active_generation where c.collection=%s and c.id=%s",
+        (collection, ident),
+    ).fetchone()
+    if row is None:
+        raise _not_found()
+    hit = dict(zip([*retrieval.KEYS, "generation"], row, strict=True))
+    hit["stale"] = bool(d) and not hit["digest"].startswith(d)
+    return hit
+
+
+@app.get("/source/{collection}/{ident}", response_class=PlainTextResponse)
+def source(collection: str, ident: str, d: str | None = None, x_principal: str | None = Principal):
+    hit = _resolve(collection, ident, principal_of(x_principal), d)
+    if hit["stale"]:
+        return PlainTextResponse(
+            "This citation is stale: the passage changed after it was cited. Current text follows.\n\n" + hit["body"],
+            status_code=409,
+        )
+    return hit["body"]
+
+
+# --- workspace API ------------------------------------------------------------------
+
+
+@app.post("/api/search")
+def api_search(q: Query, x_principal: str | None = Principal) -> dict:
+    result = _run_search(q, principal_of(x_principal))
+    result.pop("candidates", None)
+    return result
+
+
+@app.get("/api/source/{collection}/{ident}")
+def api_source(collection: str, ident: str, d: str | None = None, x_principal: str | None = Principal) -> dict:
+    principal = principal_of(x_principal)
+    hit = _resolve(collection, ident, principal, d)
+    doc = reader().execute(
+        "select body, source, parser from documents where collection=%s and doc=%s and version=%s and revision=%s",
+        (collection, hit["doc"], hit["version"], hit["revision"]),
+    ).fetchone()
+    body, source_name, parser = doc
+    assert body[hit["char_start"] : hit["char_end"]] == hit["body"], "chunk offsets drifted from document text"
+    return {
+        "status": "stale" if hit["stale"] else "current",
+        "collection": collection,
+        "chunk": {k: hit[k] for k in hit if k != "digest"},
+        "document": {"doc": hit["doc"], "version": hit["version"], "revision": hit["revision"],
+                     "source": source_name, "parser": parser, "text": body},
+    }
+
+
+@app.get("/api/document/{collection}/{doc}/{version}")
+def api_document(collection: str, doc: str, version: str, revision: int | None = None,
+                 x_principal: str | None = Principal) -> dict:
+    """Current revision by default; a superseded or deleted one only with an explicit `revision`."""
+    try:
+        access.require(principal_of(x_principal), collection)
+    except access.NotFound:
+        raise _not_found() from None
+    if revision is None:
+        row = reader().execute(
+            "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
+            "and status='current'", (collection, doc, version)).fetchone()
+    else:
+        row = reader().execute(
+            "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
+            "and revision=%s", (collection, doc, version, revision)).fetchone()
+    if row is None:
+        raise _not_found()
+    return dict(zip(["revision", "status", "source", "text"], row, strict=True), doc=doc, version=version)
+
+
+@app.get("/api/me")
+def me(x_principal: str | None = Principal) -> dict:
+    principal = principal_of(x_principal)
+    names = sorted(access.grants(principal))
+    rows = reader().execute(
+        "select k.name, k.active_generation, k.chunker, count(c.id), array_remove(array_agg(distinct c.version), null) "
+        "from collections k left join chunks c on c.collection=k.name and c.generation=k.active_generation "
+        "where k.name = any(%s) group by k.name, k.active_generation, k.chunker order by k.name",
+        (names,),
+    ).fetchall()
+    return {
+        "principal": principal,
+        "collections": [dict(name=r[0], generation=r[1], chunker=r[2], chunks=r[3], versions=sorted(r[4])) for r in rows],
+    }
+
+
+@app.get("/api/status")
+def status() -> dict:
+    enc = encoder()
+    return {
+        "encoder": enc.name,
+        "embedding_revision": enc.revision,
+        "test_encoder": enc.name == "hash",
+        "downloads_allowed": config.allow_downloads(),
+        "reranker_available": encoders.reranker_available() if enc.name != "hash" else False,
+        "calibration": evidence.load_calibration(enc.revision),
+        "limits": vars(config.Limits()),
+    }
+
+
+@app.get("/api/documents")
+def documents(collection: str, include_retired: bool = False, x_principal: str | None = Principal) -> list[dict]:
+    try:
+        access.require(principal_of(x_principal), collection)
+    except access.NotFound:
+        raise _not_found() from None
+    return indexing.list_documents(collection, include_retired)
+
+
+@app.delete("/api/documents/{collection}/{doc}/{version}")
+def delete(collection: str, doc: str, version: str, x_principal: str | None = Principal) -> dict:
+    principal = principal_of(x_principal)
+    try:
+        access.require(principal, collection)
+    except access.NotFound:
+        raise _not_found() from None
+    if not indexing.delete_document(collection, doc, version):
+        raise _not_found()
+    job = _new_job(principal, collection, f"delete {doc}-{version}")
+    _worker.submit(_reindex_job, job, collection)
+    return {"deleted": True, "job": job}
+
+
+def _new_job(principal: str, collection: str, filename: str) -> int:
+    with connect() as db:
+        (job,) = db.execute(
+            "insert into jobs(principal,collection,filename,status) values (%s,%s,%s,'queued') returning id",
+            (principal, collection, filename),
+        ).fetchone()
+    return job
+
+
+def _job(job: int, **fields) -> None:
+    sets = ", ".join(f"{k}=%s" for k in fields)
+    values = [Jsonb(v) if k == "result" else v for k, v in fields.items()]
+    with connect() as db:
+        db.execute(f"update jobs set {sets}, updated_at=now() where id=%s", (*values, job))
+
+
+def _reindex_job(job: int, collection: str) -> None:
+    try:
+        _job(job, status="indexing", progress=0.1)
+        r = indexing.reindex(collection, encoder(), progress=lambda p: _job(job, progress=0.1 + 0.9 * p))
+        _job(job, status="done", progress=1.0, result=vars(r))
+    except Exception as exc:  # reported to the uploader, the server keeps running
+        _job(job, status="failed", reason=f"{type(exc).__name__}: {exc}")
+
+
+def _ingest_job(job: int, collection: str, source) -> None:
+    try:
+        _job(job, status="parsing", progress=0.05)
+        result = indexing.add_document(collection, source)
+        if result.status == "rejected":
+            _job(job, status="failed", reason=result.reason, result=vars(result))
+            return
+        if result.status == "unchanged":
+            _job(job, status="done", progress=1.0, result=dict(vars(result), note="identical to the current revision"))
+            return
+        _job(job, status="indexing", progress=0.2)
+        r = indexing.reindex(collection, encoder(), progress=lambda p: _job(job, progress=0.2 + 0.8 * p))
+        _job(job, status="done", progress=1.0, result=dict(vars(result), reindex=vars(r)))
+    except Exception as exc:
+        _job(job, status="failed", reason=f"{type(exc).__name__}: {exc}")
+
+
+@app.post("/api/upload", status_code=202)
+async def upload(
+    file: UploadFile = File(...),
+    collection: str = Form("manual"),
+    doc: str | None = Form(None),
+    version: str | None = Form(None),
+    x_principal: str | None = Principal,
+) -> dict:
+    principal = principal_of(x_principal)
+    limits = config.Limits()
+    try:
+        indexing.check_collection(collection)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
+    exists = reader().execute("select 1 from collections where name=%s", (collection,)).fetchone()
+    if exists:
+        try:
+            access.require(principal, collection)
+        except access.NotFound:
+            raise _not_found() from None
+    data = await file.read(limits.max_file_bytes + 1)
+    try:
+        source = classify(file.filename or "upload", data, limits, doc or None, version or None)
+    except SourceError as exc:
+        job = None
+        if exists:
+            job = _new_job(principal, collection, file.filename or "upload")
+            _job(job, status="failed", reason=str(exc))
+        return JSONResponse({"job": job, "status": "failed", "reason": str(exc)}, status_code=422)
+    if not exists:
+        indexing.ensure_collection(collection, grant=[principal])
+    job = _new_job(principal, collection, source.filename)
+    _worker.submit(_ingest_job, job, collection, source)
+    return {"job": job, "status": "queued", "doc": source.doc, "version": source.version}
+
+
+@app.get("/api/jobs")
+def jobs(collection: str, x_principal: str | None = Principal) -> list[dict]:
+    try:
+        access.require(principal_of(x_principal), collection)
+    except access.NotFound:
+        raise _not_found() from None
+    rows = reader().execute(
+        "select id, filename, status, progress, reason, result, created_at, updated_at from jobs "
+        "where collection=%s order by id desc limit 50",
+        (collection,),
+    ).fetchall()
+    keys = ["id", "filename", "status", "progress", "reason", "result", "created_at", "updated_at"]
+    return [dict(zip(keys, r, strict=True)) for r in rows]
+
+
+class Feedback(BaseModel):
+    collection: str
+    chunk_id: str = Field(max_length=200)
+    query: str = Field(min_length=1, max_length=512)
+    verdict: str = Field(pattern="^(helpful|incorrect)$")
+
+
+@app.post("/api/feedback", status_code=201)
+def feedback(f: Feedback, x_principal: str | None = Principal) -> dict:
+    principal = principal_of(x_principal)
+    hit = _resolve(f.collection, f.chunk_id, principal, None)
+    with connect() as db:
+        (fid,) = db.execute(
+            "insert into feedback(principal,collection,chunk_id,generation,query,verdict) "
+            "values (%s,%s,%s,%s,%s,%s) returning id",
+            (principal, f.collection, f.chunk_id, hit["generation"], f.query, f.verdict),
+        ).fetchone()
+    return {"id": fid}
+
+
+@app.get("/api/feedback")
+def feedback_history(x_principal: str | None = Principal) -> list[dict]:
+    """The caller's own feedback, restricted to collections they can still read."""
+    principal = principal_of(x_principal)
+    allowed = sorted(access.grants(principal))
+    rows = reader().execute(
+        "select id, collection, chunk_id, generation, query, verdict, created_at from feedback "
+        "where principal=%s and collection = any(%s) order by id desc limit 100",
+        (principal, allowed),
+    ).fetchall()
+    keys = ["id", "collection", "chunk_id", "generation", "query", "verdict", "created_at"]
+    return [dict(zip(keys, r, strict=True)) for r in rows]
+
+
+@app.get("/healthz")
+def healthz() -> dict:
+    reader().execute("select 1")
+    return {"ok": True}
+
+
+@app.get("/")
+def home() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
+
+
+# Re-exported for the compatibility shim in app.py.
+__all__ = ["Q", "Query", "app", "build_answer", "use_encoder"]
