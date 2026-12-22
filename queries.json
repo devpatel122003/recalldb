@@ -1,0 +1,237 @@
+[
+  {
+    "query": "retry_limit",
+    "ids": [
+      "retry_limit-v1-0"
+    ],
+    "version": "v1",
+    "split": "tune"
+  },
+  {
+    "query": "How many times is a failed request tried again?",
+    "ids": [
+      "retry_limit-v2-0"
+    ],
+    "version": "v2",
+    "split": "tune"
+  },
+  {
+    "query": "Compare retry attempts after transient failure",
+    "ids": [
+      "retry_limit-v1-0",
+      "retry_limit-v2-0"
+    ],
+    "version": null,
+    "split": "tune"
+  },
+  {
+    "query": "lease_ms",
+    "ids": [
+      "lease_ms-v1-0"
+    ],
+    "version": "v1",
+    "split": "tune"
+  },
+  {
+    "query": "How long can a worker hold a job?",
+    "ids": [
+      "lease_ms-v2-0"
+    ],
+    "version": "v2",
+    "split": "tune"
+  },
+  {
+    "query": "weather forecast",
+    "ids": [],
+    "version": null,
+    "split": "tune"
+  },
+  {
+    "query": "page_size",
+    "ids": [
+      "page_size-v1-0"
+    ],
+    "version": "v1",
+    "split": "tune"
+  },
+  {
+    "query": "How many hits appear on each page?",
+    "ids": [
+      "page_size-v2-0"
+    ],
+    "version": "v2",
+    "split": "tune"
+  },
+  {
+    "query": "Compare search results per page",
+    "ids": [
+      "page_size-v1-0",
+      "page_size-v2-0"
+    ],
+    "version": null,
+    "split": "tune"
+  },
+  {
+    "query": "burst_cap",
+    "ids": [
+      "burst_cap-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "How many requests are allowed in a spike?",
+    "ids": [
+      "burst_cap-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "lunar eclipse",
+    "ids": [],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "cache_ttl",
+    "ids": [
+      "cache_ttl-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "When are stored cache entries invalidated?",
+    "ids": [
+      "cache_ttl-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "Compare seconds before cached values expire",
+    "ids": [
+      "cache_ttl-v1-0",
+      "cache_ttl-v2-0"
+    ],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "batch_size",
+    "ids": [
+      "batch_size-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "How many records are ingested together?",
+    "ids": [
+      "batch_size-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "football scores",
+    "ids": [],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "poll_ms",
+    "ids": [
+      "poll_ms-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "How often is the queue checked?",
+    "ids": [
+      "poll_ms-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "Compare queue polling interval in milliseconds",
+    "ids": [
+      "poll_ms-v1-0",
+      "poll_ms-v2-0"
+    ],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "max_body",
+    "ids": [
+      "max_body-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "How large can an upload be?",
+    "ids": [
+      "max_body-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "pastry recipe",
+    "ids": [],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "trace_pct",
+    "ids": [
+      "trace_pct-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "What fraction of traffic receives tracing?",
+    "ids": [
+      "trace_pct-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "Compare percentage of requests traced",
+    "ids": [
+      "trace_pct-v1-0",
+      "trace_pct-v2-0"
+    ],
+    "version": null,
+    "split": "held"
+  },
+  {
+    "query": "pool_cap",
+    "ids": [
+      "pool_cap-v1-0"
+    ],
+    "version": "v1",
+    "split": "held"
+  },
+  {
+    "query": "How many connections can the database hold?",
+    "ids": [
+      "pool_cap-v2-0"
+    ],
+    "version": "v2",
+    "split": "held"
+  },
+  {
+    "query": "stock price",
+    "ids": [],
+    "version": null,
+    "split": "held"
+  }
+]

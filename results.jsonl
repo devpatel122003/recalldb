@@ -1,0 +1,3 @@
+{"mode": "text", "recall5": 0.4117647058823529, "mrr": 0.4117647058823529, "abstention_errors": 10, "p95_ms": 8.677348000219354}
+{"mode": "semantic", "recall5": 1.0, "mrr": 1.0, "abstention_errors": 0, "p95_ms": 208.05895800003782}
+{"mode": "hybrid", "recall5": 1.0, "mrr": 1.0, "abstention_errors": 0, "p95_ms": 37.16518000010183}

@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+httpx
+pytest
+psycopg[binary]==3.3.10
+pgvector==0.5.1
+sentence-transformers==6.3.0

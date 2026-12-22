@@ -1,0 +1,6 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: localdemo
+    ports: ["127.0.0.1:55433:5432"]
