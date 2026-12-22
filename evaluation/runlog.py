@@ -62,8 +62,15 @@ def hardware() -> dict:
         mem = int(Path("/proc/meminfo").read_text().split()[1]) * 1024
     except (OSError, ValueError, IndexError):
         pass
-    return {"machine": platform.machine(), "system": platform.platform(), "cpu": cpu, "logical_cpus": os.cpu_count(),
-            "cgroup_cpu_quota": quota, "memory_bytes": mem, "python": platform.python_version()}
+    return {
+        "machine": platform.machine(),
+        "system": platform.platform(),
+        "cpu": cpu,
+        "logical_cpus": os.cpu_count(),
+        "cgroup_cpu_quota": quota,
+        "memory_bytes": mem,
+        "python": platform.python_version(),
+    }
 
 
 def database_versions() -> dict:
@@ -126,8 +133,10 @@ class Run:
         self._write_manifest()
         (self.dir / "summary.json").write_text(json.dumps(summary, indent=2, default=_jsonable) + "\n")
         failed = [k for k, ok in checks.items() if not ok]
-        print(f"run written to {self.dir.relative_to(ROOT) if self.dir.is_relative_to(ROOT) else self.dir}"
-              + (f"; FAILED checks: {failed}" if failed else "; all validation checks passed"))
+        print(
+            f"run written to {self.dir.relative_to(ROOT) if self.dir.is_relative_to(ROOT) else self.dir}"
+            + (f"; FAILED checks: {failed}" if failed else "; all validation checks passed")
+        )
         return self.dir
 
 
@@ -145,8 +154,13 @@ def latency_stats(values: list[float]) -> dict:
     out = {"n": int(a.size)}
     if not a.size:
         return out
-    out.update(mean=float(a.mean()), std=float(a.std(ddof=1)) if a.size > 1 else 0.0, min=float(a.min()),
-               max=float(a.max()), p50=float(np.percentile(a, 50)))
+    out.update(
+        mean=float(a.mean()),
+        std=float(a.std(ddof=1)) if a.size > 1 else 0.0,
+        min=float(a.min()),
+        max=float(a.max()),
+        p50=float(np.percentile(a, 50)),
+    )
     if a.size >= 20:
         out["p95"] = float(np.percentile(a, 95))
     if a.size >= 100:

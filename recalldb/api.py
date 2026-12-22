@@ -16,14 +16,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
 from . import access, config, encoders, evidence, indexing, retrieval
-from .db import connect, reader
+from .db import connect, one, reader
 from .encoders import ModelUnavailable
 from .retrieval import Query
 from .sources import SourceError, classify
@@ -31,6 +31,20 @@ from .sources import SourceError, classify
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="RecallDB", version="2.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+
+@app.middleware("http")
+async def limit_upload_size(request: Request, call_next):
+    """Refuse oversized uploads before the multipart parser spools them to disk.
+
+    Only requests that declare Content-Length are checked here; the handler also
+    stops reading at the limit, which covers chunked uploads."""
+    if request.url.path == "/api/upload":
+        declared = request.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > config.Limits().max_file_bytes + 64 * 1024:
+            return JSONResponse({"detail": "upload exceeds the file size limit"}, status_code=413)
+    return await call_next(request)
+
 
 # One ingestion worker: uploads are parsed and embedded one at a time, which bounds
 # peak memory to a single file plus one embedding batch.
@@ -74,11 +88,15 @@ def _run_search(q: Query, principal: str) -> dict:
 
 
 def doc_versions(collection: str, doc: str) -> list[str]:
-    rows = reader().execute(
-        "select distinct version from chunks c join collections k on k.name=c.collection "
-        "and c.generation=k.active_generation where c.collection=%s and c.doc=%s",
-        (collection, doc),
-    ).fetchall()
+    rows = (
+        reader()
+        .execute(
+            "select distinct version from chunks c join collections k on k.name=c.collection "
+            "and c.generation=k.active_generation where c.collection=%s and c.doc=%s",
+            (collection, doc),
+        )
+        .fetchall()
+    )
     return [r[0] for r in rows]
 
 
@@ -101,7 +119,11 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
             for v in wanted or []:
                 extra[v] = _run_search(q.model_copy(update={"version": v, "versions": None}), principal)["candidates"]
     out = evidence.answer(
-        q.query, result["candidates"], threshold, q.versions, extra,
+        q.query,
+        result["candidates"],
+        threshold,
+        q.versions,
+        extra,
         doc_versions=lambda d: doc_versions(q.collection, d),
     )
     out["calibration"] = cal
@@ -128,11 +150,15 @@ def _resolve(collection: str, ident: str, principal: str, d: str | None) -> dict
         access.require(principal, collection)
     except access.NotFound:
         raise _not_found() from None
-    row = reader().execute(
-        f"select {retrieval.COLUMNS}, c.generation from chunks c join collections k on k.name=c.collection "
-        "and c.generation=k.active_generation where c.collection=%s and c.id=%s",
-        (collection, ident),
-    ).fetchone()
+    row = (
+        reader()
+        .execute(
+            f"select {retrieval.COLUMNS}, c.generation from chunks c join collections k on k.name=c.collection "
+            "and c.generation=k.active_generation where c.collection=%s and c.id=%s",
+            (collection, ident),
+        )
+        .fetchone()
+    )
     if row is None:
         raise _not_found()
     hit = dict(zip([*retrieval.KEYS, "generation"], row, strict=True))
@@ -165,10 +191,16 @@ def api_search(q: Query, x_principal: str | None = Principal) -> dict:
 def api_source(collection: str, ident: str, d: str | None = None, x_principal: str | None = Principal) -> dict:
     principal = principal_of(x_principal)
     hit = _resolve(collection, ident, principal, d)
-    doc = reader().execute(
-        "select body, source, parser from documents where collection=%s and doc=%s and version=%s and revision=%s",
-        (collection, hit["doc"], hit["version"], hit["revision"]),
-    ).fetchone()
+    doc = (
+        reader()
+        .execute(
+            "select body, source, parser from documents where collection=%s and doc=%s and version=%s and revision=%s",
+            (collection, hit["doc"], hit["version"], hit["revision"]),
+        )
+        .fetchone()
+    )
+    if doc is None:  # the chunk's document revision is always kept, so this means corruption
+        raise HTTPException(500, "document revision for this passage is missing")
     body, source_name, parser = doc
     if body[hit["char_start"] : hit["char_end"]] != hit["body"]:
         raise HTTPException(500, "chunk offsets do not match the stored document text")
@@ -176,27 +208,46 @@ def api_source(collection: str, ident: str, d: str | None = None, x_principal: s
         "status": "stale" if hit["stale"] else "current",
         "collection": collection,
         "chunk": {k: hit[k] for k in hit if k != "digest"},
-        "document": {"doc": hit["doc"], "version": hit["version"], "revision": hit["revision"],
-                     "source": source_name, "parser": parser, "text": body},
+        "document": {
+            "doc": hit["doc"],
+            "version": hit["version"],
+            "revision": hit["revision"],
+            "source": source_name,
+            "parser": parser,
+            "text": body,
+        },
     }
 
 
 @app.get("/api/document/{collection}/{doc}/{version}")
-def api_document(collection: str, doc: str, version: str, revision: int | None = None,
-                 x_principal: str | None = Principal) -> dict:
+def api_document(
+    collection: str, doc: str, version: str, revision: int | None = None, x_principal: str | None = Principal
+) -> dict:
     """Current revision by default; a superseded or deleted one only with an explicit `revision`."""
     try:
         access.require(principal_of(x_principal), collection)
     except access.NotFound:
         raise _not_found() from None
     if revision is None:
-        row = reader().execute(
-            "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
-            "and status='current'", (collection, doc, version)).fetchone()
+        row = (
+            reader()
+            .execute(
+                "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
+                "and status='current'",
+                (collection, doc, version),
+            )
+            .fetchone()
+        )
     else:
-        row = reader().execute(
-            "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
-            "and revision=%s", (collection, doc, version, revision)).fetchone()
+        row = (
+            reader()
+            .execute(
+                "select revision, status, source, body from documents where collection=%s and doc=%s and version=%s "
+                "and revision=%s",
+                (collection, doc, version, revision),
+            )
+            .fetchone()
+        )
     if row is None:
         raise _not_found()
     return dict(zip(["revision", "status", "source", "text"], row, strict=True), doc=doc, version=version)
@@ -206,15 +257,21 @@ def api_document(collection: str, doc: str, version: str, revision: int | None =
 def me(x_principal: str | None = Principal) -> dict:
     principal = principal_of(x_principal)
     names = sorted(access.grants(principal))
-    rows = reader().execute(
-        "select k.name, k.active_generation, k.chunker, count(c.id), array_remove(array_agg(distinct c.version), null) "
-        "from collections k left join chunks c on c.collection=k.name and c.generation=k.active_generation "
-        "where k.name = any(%s) group by k.name, k.active_generation, k.chunker order by k.name",
-        (names,),
-    ).fetchall()
+    rows = (
+        reader()
+        .execute(
+            "select k.name, k.active_generation, k.chunker, count(c.id), array_remove(array_agg(distinct c.version), null) "
+            "from collections k left join chunks c on c.collection=k.name and c.generation=k.active_generation "
+            "where k.name = any(%s) group by k.name, k.active_generation, k.chunker order by k.name",
+            (names,),
+        )
+        .fetchall()
+    )
     return {
         "principal": principal,
-        "collections": [dict(name=r[0], generation=r[1], chunker=r[2], chunks=r[3], versions=sorted(r[4])) for r in rows],
+        "collections": [
+            dict(name=r[0], generation=r[1], chunker=r[2], chunks=r[3], versions=sorted(r[4])) for r in rows
+        ],
     }
 
 
@@ -257,10 +314,12 @@ def delete(collection: str, doc: str, version: str, x_principal: str | None = Pr
 
 def _new_job(principal: str, collection: str, filename: str) -> int:
     with connect() as db:
-        (job,) = db.execute(
-            "insert into jobs(principal,collection,filename,status) values (%s,%s,%s,'queued') returning id",
-            (principal, collection, filename),
-        ).fetchone()
+        (job,) = one(
+            db.execute(
+                "insert into jobs(principal,collection,filename,status) values (%s,%s,%s,'queued') returning id",
+                (principal, collection, filename),
+            )
+        )
     return job
 
 
@@ -297,14 +356,14 @@ def _ingest_job(job: int, collection: str, source) -> None:
         _job(job, status="failed", reason=f"{type(exc).__name__}: {exc}")
 
 
-@app.post("/api/upload", status_code=202)
+@app.post("/api/upload", status_code=202, response_model=None)
 async def upload(
     file: UploadFile = File(...),
     collection: str = Form("manual"),
     doc: str | None = Form(None),
     version: str | None = Form(None),
     x_principal: str | None = Principal,
-) -> dict:
+) -> dict | JSONResponse:
     principal = principal_of(x_principal)
     limits = config.Limits()
     try:
@@ -339,11 +398,15 @@ def jobs(collection: str, x_principal: str | None = Principal) -> list[dict]:
         access.require(principal_of(x_principal), collection)
     except access.NotFound:
         raise _not_found() from None
-    rows = reader().execute(
-        "select id, filename, status, progress, reason, result, created_at, updated_at from jobs "
-        "where collection=%s order by id desc limit 50",
-        (collection,),
-    ).fetchall()
+    rows = (
+        reader()
+        .execute(
+            "select id, filename, status, progress, reason, result, created_at, updated_at from jobs "
+            "where collection=%s order by id desc limit 50",
+            (collection,),
+        )
+        .fetchall()
+    )
     keys = ["id", "filename", "status", "progress", "reason", "result", "created_at", "updated_at"]
     return [dict(zip(keys, r, strict=True)) for r in rows]
 
@@ -360,11 +423,13 @@ def feedback(f: Feedback, x_principal: str | None = Principal) -> dict:
     principal = principal_of(x_principal)
     hit = _resolve(f.collection, f.chunk_id, principal, None)
     with connect() as db:
-        (fid,) = db.execute(
-            "insert into feedback(principal,collection,chunk_id,generation,query,verdict) "
-            "values (%s,%s,%s,%s,%s,%s) returning id",
-            (principal, f.collection, f.chunk_id, hit["generation"], f.query, f.verdict),
-        ).fetchone()
+        (fid,) = one(
+            db.execute(
+                "insert into feedback(principal,collection,chunk_id,generation,query,verdict) "
+                "values (%s,%s,%s,%s,%s,%s) returning id",
+                (principal, f.collection, f.chunk_id, hit["generation"], f.query, f.verdict),
+            )
+        )
     return {"id": fid}
 
 
@@ -373,11 +438,15 @@ def feedback_history(x_principal: str | None = Principal) -> list[dict]:
     """The caller's own feedback, restricted to collections they can still read."""
     principal = principal_of(x_principal)
     allowed = sorted(access.grants(principal))
-    rows = reader().execute(
-        "select id, collection, chunk_id, generation, query, verdict, created_at from feedback "
-        "where principal=%s and collection = any(%s) order by id desc limit 100",
-        (principal, allowed),
-    ).fetchall()
+    rows = (
+        reader()
+        .execute(
+            "select id, collection, chunk_id, generation, query, verdict, created_at from feedback "
+            "where principal=%s and collection = any(%s) order by id desc limit 100",
+            (principal, allowed),
+        )
+        .fetchall()
+    )
     keys = ["id", "collection", "chunk_id", "generation", "query", "verdict", "created_at"]
     return [dict(zip(keys, r, strict=True)) for r in rows]
 

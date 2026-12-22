@@ -92,7 +92,7 @@ def test_absent_embedding_weights(monkeypatch, tmp_path):
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
     monkeypatch.delenv("RECALLDB_ALLOW_DOWNLOAD", raising=False)
     monkeypatch.setattr(encoders, "_models", {})
-    with pytest.raises(encoders.ModelUnavailable, match="not in the local cache"):
+    with pytest.raises(encoders.ModelUnavailable, match="models download"):
         encoders.minilm_encode(["x"])
 
 

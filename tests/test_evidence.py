@@ -11,8 +11,19 @@ from recalldb.sources import read_folder
 
 
 def hit(i, doc, version, body, **scores):
-    return dict(id=i, doc=doc, version=version, body=body, citation=f"/source/c/{i}", section=doc,
-                char_start=0, char_end=len(body), line_start=1, line_end=1, **scores)
+    return dict(
+        id=i,
+        doc=doc,
+        version=version,
+        body=body,
+        citation=f"/source/c/{i}",
+        section=doc,
+        char_start=0,
+        char_end=len(body),
+        line_start=1,
+        line_end=1,
+        **scores,
+    )
 
 
 V1 = hit("r-v1-0", "retry", "v1", "# retry\nIn v1, retry_limit is 2.", semantic=0.8)
@@ -62,13 +73,19 @@ def test_quote_offsets_point_into_source():
 
 
 def test_calibration_file_overrides_default(tmp_path):
-    assert evidence.load_calibration("nope", tmp_path) == {"semantic_threshold": 0.34, "calibrated": False, "file": None}
+    assert evidence.load_calibration("nope", tmp_path) == {
+        "semantic_threshold": 0.34,
+        "calibrated": False,
+        "file": None,
+    }
     (tmp_path / "rev.json").write_text(json.dumps({"semantic_threshold": 0.5}))
     assert evidence.load_calibration("rev", tmp_path)["semantic_threshold"] == 0.5
 
 
 def test_answer_endpoint_comparison_on_fixtures(client, manual):
-    a = client.post("/answer", json={"query": "Compare retry_limit", "collection": manual, "mode": "hybrid_bm25"}).json()
+    a = client.post(
+        "/answer", json={"query": "Compare retry_limit", "collection": manual, "mode": "hybrid_bm25"}
+    ).json()
     assert {p["version"] for p in a["passages"]} == {"v1", "v2"}
     assert {"missing", "conflicts", "quotes", "calibration", "timings"} <= set(a)
 

@@ -35,8 +35,13 @@ def test_every_read_path_is_isolated(client, two_tenants):
         ("/api/search", {"json": q}),
     ]:
         assert client.post(path, headers=H("bob"), **kw).status_code == 404
-    for url in [cite, f"/api/source/{a}/secret-v1-0", f"/api/document/{a}/secret/v1",
-                f"/api/documents?collection={a}", f"/api/jobs?collection={a}"]:
+    for url in [
+        cite,
+        f"/api/source/{a}/secret-v1-0",
+        f"/api/document/{a}/secret/v1",
+        f"/api/documents?collection={a}",
+        f"/api/jobs?collection={a}",
+    ]:
         assert client.get(url, headers=H("bob")).status_code == 404, url
     assert client.delete(f"/api/documents/{a}/secret/v1", headers=H("bob")).status_code == 404
     fb = {"collection": a, "chunk_id": "secret-v1-0", "query": "q", "verdict": "helpful"}
@@ -89,3 +94,33 @@ def test_feedback_history_only_shows_own_readable_entries(client, two_tenants):
 
 def test_invalid_principal_header(client, two_tenants):
     assert client.get("/api/me", headers=H("Robert'); drop")).status_code == 400
+
+
+def test_upload_flow_and_limits(client, hash_encoder, monkeypatch):
+    import time
+
+    from conftest import pdf_bytes
+
+    name = unique("uploads")
+    r = client.post(
+        "/api/upload", files={"file": ("guide-v1.md", b"# retry\nretry_limit is 4")}, data={"collection": name}
+    )
+    assert r.status_code == 202 and r.json()["version"] == "v1"
+    bad = client.post(
+        "/api/upload", files={"file": ("scan-v1.pdf", pdf_bytes([None], image=True))}, data={"collection": name}
+    )
+    assert bad.status_code == 202  # accepted for parsing, fails in the job with a reason
+    for _ in range(100):
+        jobs = client.get(f"/api/jobs?collection={name}").json()
+        if all(j["status"] in ("done", "failed") for j in jobs):
+            break
+        time.sleep(0.1)
+    by_file = {j["filename"]: j for j in jobs}
+    assert by_file["guide-v1.md"]["status"] == "done"
+    assert by_file["scan-v1.pdf"]["status"] == "failed" and "OCR is not available" in by_file["scan-v1.pdf"]["reason"]
+    assert client.post("/search", json={"query": "retry_limit", "collection": name}).json()[0]["id"] == "guide-v1-0"
+    wrong = client.post("/api/upload", files={"file": ("x.exe", b"MZ")}, data={"collection": name})
+    assert wrong.status_code == 422 and "unsupported" in wrong.json()["reason"]
+    monkeypatch.setenv("RECALLDB_MAX_FILE_BYTES", "10")
+    big = client.post("/api/upload", files={"file": ("big-v1.md", b"x" * (200 * 1024))}, data={"collection": name})
+    assert big.status_code == 413

@@ -39,16 +39,44 @@ def original_queries() -> list[dict]:
             doc, version, _ = ident.rsplit("-", 2)
             quote = _fixture_quote(ROOT / "fixtures" / "manual" / f"{doc}-{version}.md")
             units.append({"doc": doc, "version": version, "quote": quote, "id": ident})
-        kind = "none" if not units else "compare" if len(units) > 1 else "identifier" if "_" in r["query"] else "paraphrase"
-        out.append({"query": r["query"], "version": r["version"], "versions": None, "units": units,
-                    "answerable": bool(units), "kind": kind, "split": r["split"]})
+        kind = (
+            "none"
+            if not units
+            else "compare"
+            if len(units) > 1
+            else "identifier"
+            if "_" in r["query"]
+            else "paraphrase"
+        )
+        out.append(
+            {
+                "query": r["query"],
+                "version": r["version"],
+                "versions": None,
+                "units": units,
+                "answerable": bool(units),
+                "kind": kind,
+                "split": r["split"],
+            }
+        )
     return out
 
 
 def versioned_queries() -> list[dict]:
     rows = json.loads((ROOT / "evaluation" / "versioned_queries.json").read_text())
-    return [{"query": r["query"], "version": r["version"], "versions": r["versions"], "units": r["relevant"],
-             "answerable": r["answerable"], "kind": r["kind"], "split": r["split"], "family": r["family"]} for r in rows]
+    return [
+        {
+            "query": r["query"],
+            "version": r["version"],
+            "versions": r["versions"],
+            "units": r["relevant"],
+            "answerable": r["answerable"],
+            "kind": r["kind"],
+            "split": r["split"],
+            "family": r["family"],
+        }
+        for r in rows
+    ]
 
 
 DATASETS = {
@@ -68,8 +96,9 @@ def corpus_digest(name: str) -> str:
 def load(name: str, encoder: Encoder, chunker: str = "heading", collection: str | None = None):
     folder, queries = DATASETS[name]
     collection = collection or f"eval-{name}-{chunker}"
-    docs, result = indexing.ingest(collection, read_folder(folder, config.Limits()), encoder, sync=True,
-                                   grant=[PRINCIPAL], chunker=chunker)
+    docs, result = indexing.ingest(
+        collection, read_folder(folder, config.Limits()), encoder, sync=True, grant=[PRINCIPAL], chunker=chunker
+    )
     return collection, queries(), result
 
 
@@ -79,9 +108,12 @@ class Spans:
     def __init__(self, collection: str) -> None:
         from recalldb.db import reader
 
-        self.text = {(d, v): b for d, v, b in reader().execute(
-            "select doc, version, body from documents where collection=%s and status='current'", (collection,)
-        ).fetchall()}
+        self.text = {
+            (d, v): b
+            for d, v, b in reader()
+            .execute("select doc, version, body from documents where collection=%s and status='current'", (collection,))
+            .fetchall()
+        }
         self.cache: dict[tuple, tuple[int, int] | None] = {}
 
     def span(self, unit: dict) -> tuple[int, int] | None:
@@ -115,21 +147,30 @@ def scifact(cache: Path | None = None, limit_docs: int | None = None):
     path = cache / "scifact.zip"
     if not path.exists():
         if os.getenv("RECALLDB_ALLOW_DATASET_DOWNLOAD") != "1":
-            raise SystemExit("SciFact is not cached. Set RECALLDB_ALLOW_DATASET_DOWNLOAD=1 to download it "
-                             f"from {SCIFACT_URL} (license: see evaluation/datasets.py).")
+            raise SystemExit(
+                "SciFact is not cached. Set RECALLDB_ALLOW_DATASET_DOWNLOAD=1 to download it "
+                f"from {SCIFACT_URL} (license: see evaluation/datasets.py)."
+            )
         with urllib.request.urlopen(SCIFACT_URL, timeout=120) as r:  # noqa: S310 - fixed https URL
             path.write_bytes(r.read())
     raw = path.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
         corpus = [json.loads(line) for line in zf.read("scifact/corpus.jsonl").decode().splitlines()]
-        queries = {json.loads(line)["_id"]: json.loads(line)["text"] for line in zf.read("scifact/queries.jsonl").decode().splitlines()}
+        queries = {
+            json.loads(line)["_id"]: json.loads(line)["text"]
+            for line in zf.read("scifact/queries.jsonl").decode().splitlines()
+        }
         qrels: dict[str, dict[str, int]] = {}
         for row in csv.DictReader(io.StringIO(zf.read("scifact/qrels/test.tsv").decode()), delimiter="\t"):
             qrels.setdefault(row["query-id"], {})[row["corpus-id"]] = int(row["score"])
     if limit_docs:
         keep = {d for rel in qrels.values() for d in rel}
-        corpus = [c for c in corpus if c["_id"] in keep] + [c for c in corpus if c["_id"] not in keep][: max(0, limit_docs - len(keep))]
-    sources = [SourceFile(f"{c['_id']}.md", f"# {c['title']}\n{c['text']}\n".encode(), "markdown", f"d{c['_id']}", "v1")
-               for c in corpus]
+        corpus = [c for c in corpus if c["_id"] in keep] + [c for c in corpus if c["_id"] not in keep][
+            : max(0, limit_docs - len(keep))
+        ]
+    sources = [
+        SourceFile(f"{c['_id']}.md", f"# {c['title']}\n{c['text']}\n".encode(), "markdown", f"d{c['_id']}", "v1")
+        for c in corpus
+    ]
     return sources, {q: queries[q] for q in qrels}, qrels, sha

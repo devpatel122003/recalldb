@@ -121,8 +121,43 @@ BM25_INDEXES = LRU(4)
 # --- BM25 --------------------------------------------------------------------------
 
 STOP = set(
-    "a an and are as at be by for from how in is it of on or that the this to was what when where which who why with "
-    "does do did can many much".split()
+    [
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "how",
+        "in",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "that",
+        "the",
+        "this",
+        "to",
+        "was",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "why",
+        "with",
+        "does",
+        "do",
+        "did",
+        "can",
+        "many",
+        "much",
+    ]
 )
 _WORD = re.compile(r"[a-z0-9]+(?:_[a-z0-9]+)*")
 
@@ -171,11 +206,11 @@ class BM25:
 
     def expand(self, query_terms: list[str], top_ids: list[str], n_terms: int = 5) -> dict[str, float]:
         """Pseudo-relevance feedback: add the highest tf-idf terms of the top passages at half weight."""
-        weight: Counter = Counter()
+        weight: Counter[str] = Counter()
         for ident in top_ids:
             for term, f in self.tf[ident].items():
                 if term not in query_terms:
-                    weight[term] += f * self.idf(term)
+                    weight[term] += f * self.idf(term)  # type: ignore[assignment]  # float weights
         return {t: 0.5 for t, _ in weight.most_common(n_terms)}
 
 
@@ -183,9 +218,14 @@ def _bm25_index(collection: str, generation: int) -> BM25:
     key = (collection, generation)
     idx = BM25_INDEXES.get(key)
     if idx is None:
-        rows = _db().execute(
-            f"select {COLUMNS} from chunks where collection=%s and generation=%s order by id", (collection, generation)
-        ).fetchall()
+        rows = (
+            _db()
+            .execute(
+                f"select {COLUMNS} from chunks where collection=%s and generation=%s order by id",
+                (collection, generation),
+            )
+            .fetchall()
+        )
         idx = BM25(rows)
         BM25_INDEXES.put(key, idx)
     return idx
@@ -200,12 +240,16 @@ def _version_clause(q: Query) -> tuple[str, list]:
 
 def _text_leg(q: Query, gen: int) -> list[tuple[dict, float]]:
     vclause, vparams = _version_clause(q)
-    rows = _db().execute(
-        f"select {COLUMNS}, ts_rank(to_tsvector('english',body), plainto_tsquery('english',%s)) as score "
-        f"from chunks where collection=%s and generation=%s{vclause} "
-        "and to_tsvector('english',body) @@ plainto_tsquery('english',%s) order by score desc, id limit %s",
-        [q.query, q.collection, gen, *vparams, q.query, q.candidates],
-    ).fetchall()
+    rows = (
+        _db()
+        .execute(
+            f"select {COLUMNS}, ts_rank(to_tsvector('english',body), plainto_tsquery('english',%s)) as score "
+            f"from chunks where collection=%s and generation=%s{vclause} "
+            "and to_tsvector('english',body) @@ plainto_tsquery('english',%s) order by score desc, id limit %s",
+            [q.query, q.collection, gen, *vparams, q.query, q.candidates],
+        )
+        .fetchall()
+    )
     return [(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows]
 
 
@@ -236,11 +280,15 @@ def query_vector(text: str, encoder: Encoder) -> np.ndarray:
 
 def _semantic_leg(q: Query, gen: int, vec: np.ndarray) -> list[tuple[dict, float]]:
     vclause, vparams = _version_clause(q)
-    rows = _db().execute(
-        f"select {COLUMNS}, 1 - (embedding <=> %s) as score from chunks "
-        f"where collection=%s and generation=%s{vclause} order by embedding <=> %s, id limit %s",
-        [vec, q.collection, gen, *vparams, vec, q.candidates],
-    ).fetchall()
+    rows = (
+        _db()
+        .execute(
+            f"select {COLUMNS}, 1 - (embedding <=> %s) as score from chunks "
+            f"where collection=%s and generation=%s{vclause} order by embedding <=> %s, id limit %s",
+            [vec, q.collection, gen, *vparams, vec, q.candidates],
+        )
+        .fetchall()
+    )
     return [(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows]
 
 
@@ -313,7 +361,9 @@ def search(q: Query, principal: str, encoder: Encoder | None = None) -> dict:
     out = {
         "hits": fused[: q.k],
         "candidates": fused,
-        "lists": {leg: [dict(row, score=s, rank=i) for i, (row, s) in enumerate(rows, 1)] for leg, rows in lists.items()},
+        "lists": {
+            leg: [dict(row, score=s, rank=i) for i, (row, s) in enumerate(rows, 1)] for leg, rows in lists.items()
+        },
         "generation": gen,
         "notes": notes,
         "timings": timings,
@@ -325,6 +375,26 @@ def search(q: Query, principal: str, encoder: Encoder | None = None) -> dict:
 
 def public_hit(h: dict) -> dict:
     """Shape of one element of the original POST /search list (fields only added, never removed)."""
-    keep = ("id", "body", "version", "doc", "citation", "rrf", "text", "semantic", "bm25", "rerank", "section",
-            "char_start", "char_end", "line_start", "line_end", "page", "revision", "source", "generation", "ranks")
+    keep = (
+        "id",
+        "body",
+        "version",
+        "doc",
+        "citation",
+        "rrf",
+        "text",
+        "semantic",
+        "bm25",
+        "rerank",
+        "section",
+        "char_start",
+        "char_end",
+        "line_start",
+        "line_end",
+        "page",
+        "revision",
+        "source",
+        "generation",
+        "ranks",
+    )
     return {k: h[k] for k in keep if k in h}

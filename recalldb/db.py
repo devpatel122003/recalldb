@@ -143,10 +143,20 @@ def connect(autocommit: bool = False) -> psycopg.Connection:
 _local = threading.local()
 
 
+def one(cursor: psycopg.Cursor) -> tuple:
+    """fetchone() for queries that always return a row (aggregates, RETURNING, nextval)."""
+    row = cursor.fetchone()
+    if row is None:
+        raise LookupError("expected one row")
+    return row
+
+
 def reader() -> psycopg.Connection:
     """Thread-local autocommit connection for read paths (avoids a connect per query)."""
     db = getattr(_local, "db", None)
     if db is None or db.closed or db.broken:
         db = connect(autocommit=True)
+        # Bound every read so a pathological query cannot pin a worker thread.
+        db.execute(f"set statement_timeout = {int(config.Limits().query_timeout_ms)}")
         _local.db = db
     return db

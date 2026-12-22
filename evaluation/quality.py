@@ -37,7 +37,9 @@ from recalldb.retrieval import Query
 def configs(args) -> list[dict]:
     out = []
     for mode, chunker, rerank, expand in itertools.product(
-        args.modes.split(","), args.chunkers.split(","), [False, True] if args.rerank else [False],
+        args.modes.split(","),
+        args.chunkers.split(","),
+        [False, True] if args.rerank else [False],
         [False, True] if args.expand else [False],
     ):
         if expand and "bm25" not in mode:
@@ -51,24 +53,47 @@ def name(c: dict) -> str:
 
 
 def citation_ok(collection: str, passage: dict, spans: datasets.Spans, units: list[dict]) -> bool:
-    row = reader().execute(
-        "select c.body from chunks c join collections k on k.name=c.collection and c.generation=k.active_generation "
-        "where c.collection=%s and c.id=%s", (collection, passage["id"])).fetchone()
+    row = (
+        reader()
+        .execute(
+            "select c.body from chunks c join collections k on k.name=c.collection and c.generation=k.active_generation "
+            "where c.collection=%s and c.id=%s",
+            (collection, passage["id"]),
+        )
+        .fetchone()
+    )
     return bool(row) and row[0] == passage["body"] and any(spans.covers(passage, u) for u in units)
 
 
 def evaluate_query(collection: str, q: dict, c: dict, spans: datasets.Spans) -> dict:
-    query = Query(query=q["query"], collection=collection, version=q["version"], mode=c["mode"], k=10,
-                  rerank=c["rerank"], expand=c["expand"], versions=q["versions"])
+    query = Query(
+        query=q["query"],
+        collection=collection,
+        version=q["version"],
+        mode=c["mode"],
+        k=10,
+        rerank=c["rerank"],
+        expand=c["expand"],
+        versions=q["versions"],
+    )
     hits = retrieval.search(query, datasets.PRINCIPAL, api.encoder())["hits"]
     ans = api.build_answer(query, datasets.PRINCIPAL)
     answered = bool(ans["passages"])
-    row = {"answerable": q["answerable"], "answered": answered, "query_kind": q["kind"], "query": q["query"],
-           "top": [h["id"] for h in hits[:5]]}
+    row = {
+        "answerable": q["answerable"],
+        "answered": answered,
+        "query_kind": q["kind"],
+        "query": q["query"],
+        "top": [h["id"] for h in hits[:5]],
+    }
     if q["units"]:
         ranks = first_hits(hits, q["units"], spans.covers)
-        row.update(recall5=recall_at(ranks, 5), recall10=recall_at(ranks, 10), mrr=mrr(ranks),
-                   ndcg10=ndcg_at(hits, q["units"], spans.covers, 10))
+        row.update(
+            recall5=recall_at(ranks, 5),
+            recall10=recall_at(ranks, 10),
+            mrr=mrr(ranks),
+            ndcg10=ndcg_at(hits, q["units"], spans.covers, 10),
+        )
     cites_ok = answered and all(citation_ok(collection, p, spans, q["units"]) for p in ans["passages"])
     row["missed"] = q["answerable"] and not answered
     row["false_answer"] = answered and (not q["answerable"] or not cites_ok)
@@ -120,12 +145,26 @@ def main(argv=None) -> int:
         setup[ch] = {"seconds": time.perf_counter() - t, "reindex": vars(result)}
         collections[ch] = coll
         queries = [q for q in qs if a.split == "all" or q["split"] == a.split]
-    run = Run(a.name or f"quality-{a.dataset}-{a.split}", seed=a.seed,
-              data={"dataset": a.dataset, "corpus_sha256": datasets.corpus_digest(a.dataset), "split": a.split,
-                    "queries": len(queries), "encoder": enc.name, "embedding_revision": enc.revision},
-              settings={"configs": [name(c) for c in cfgs], "reps": a.reps, "k": 10,
-                        "warmup": "3 untimed queries per configuration after loading every model used by any configuration",
-                        "setup": setup, "calibration": api.evidence.load_calibration(enc.revision)})
+    run = Run(
+        a.name or f"quality-{a.dataset}-{a.split}",
+        seed=a.seed,
+        data={
+            "dataset": a.dataset,
+            "corpus_sha256": datasets.corpus_digest(a.dataset),
+            "split": a.split,
+            "queries": len(queries),
+            "encoder": enc.name,
+            "embedding_revision": enc.revision,
+        },
+        settings={
+            "configs": [name(c) for c in cfgs],
+            "reps": a.reps,
+            "k": 10,
+            "warmup": "3 untimed queries per configuration after loading every model used by any configuration",
+            "setup": setup,
+            "calibration": api.evidence.load_calibration(enc.revision),
+        },
+    )
 
     # Warm every model used by any configuration before anything is measured.
     if enc.name == "minilm":
@@ -137,8 +176,11 @@ def main(argv=None) -> int:
     for c in cfgs:
         coll = collections[c["chunker"]]
         for q in queries[:3]:
-            retrieval.search(Query(query=q["query"], collection=coll, mode=c["mode"], rerank=c["rerank"],
-                                   expand=c["expand"]), datasets.PRINCIPAL, enc)
+            retrieval.search(
+                Query(query=q["query"], collection=coll, mode=c["mode"], rerank=c["rerank"], expand=c["expand"]),
+                datasets.PRINCIPAL,
+                enc,
+            )
         rows = []
         for q in queries:
             row = evaluate_query(coll, q, c, spans[c["chunker"]])
@@ -157,8 +199,15 @@ def main(argv=None) -> int:
             for q in qs:
                 retrieval.RESULTS.clear()
                 retrieval.QUERY_VECTORS.clear()
-                query = Query(query=q["query"], collection=collections[c["chunker"]], version=q["version"],
-                              mode=c["mode"], k=10, rerank=c["rerank"], expand=c["expand"])
+                query = Query(
+                    query=q["query"],
+                    collection=collections[c["chunker"]],
+                    version=q["version"],
+                    mode=c["mode"],
+                    k=10,
+                    rerank=c["rerank"],
+                    expand=c["expand"],
+                )
                 t = time.perf_counter()
                 out = retrieval.search(query, datasets.PRINCIPAL, enc)
                 ms = (time.perf_counter() - t) * 1000
@@ -169,15 +218,18 @@ def main(argv=None) -> int:
     checks = {
         "every_config_has_quality": all(summaries[name(c)]["queries"] == len(queries) for c in cfgs),
         "every_config_has_latency": all(len(lat[name(c)]) == a.reps * len(queries) for c in cfgs),
-        "metrics_in_range": all(s[m] is None or 0 <= s[m] <= 1 for s in summaries.values()
-                                for m in ("recall5", "recall10", "mrr", "ndcg10")),
+        "metrics_in_range": all(
+            s[m] is None or 0 <= s[m] <= 1 for s in summaries.values() for m in ("recall5", "recall10", "mrr", "ndcg10")
+        ),
         "test_encoder_not_used_for_quality": enc.name != "hash",
     }
     run.finish({"configs": summaries}, checks)
     for k, s in summaries.items():
-        print(f"{k:28s} R@5 {s['recall5']:.3f} R@10 {s['recall10']:.3f} MRR {s['mrr']:.3f} nDCG@10 {s['ndcg10']:.3f} "
-              f"missed {s['missed_answers']} false {s['false_answers']} cite {s['citation_correct']}/{s['citation_denominator']} "
-              f"p50 {s['latency_ms'].get('p50', float('nan')):.1f} ms")
+        print(
+            f"{k:28s} R@5 {s['recall5']:.3f} R@10 {s['recall10']:.3f} MRR {s['mrr']:.3f} nDCG@10 {s['ndcg10']:.3f} "
+            f"missed {s['missed_answers']} false {s['false_answers']} cite {s['citation_correct']}/{s['citation_denominator']} "
+            f"p50 {s['latency_ms'].get('p50', float('nan')):.1f} ms"
+        )
     return 0
 
 

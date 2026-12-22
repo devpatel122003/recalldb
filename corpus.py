@@ -72,11 +72,9 @@ folder.mkdir(parents=True, exist_ok=True)
 qs = []
 for i, (key, desc, a, b, q) in enumerate(topics):
     ids = []
-    for v, value in zip(["v1", "v2"], [a, b]):
+    for v, value in zip(["v1", "v2"], [a, b], strict=True):
         ident = f"{key}-{v}"
-        (folder / (ident + ".md")).write_text(
-            f"# {key}\nIn {v}, {key} sets {desc} to {value}.\n"
-        )
+        (folder / (ident + ".md")).write_text(f"# {key}\nIn {v}, {key} sets {desc} to {value}.\n")
         ids.append(ident + "-0")
     for query, expected, version in [
         (key, ids[:1], "v1"),

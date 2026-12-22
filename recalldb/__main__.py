@@ -58,11 +58,13 @@ def main(argv: list[str] | None = None) -> int:
         except SourceError as exc:
             print(f"rejected: {exc}", file=sys.stderr)
             return 2
-        docs, rx_result = indexing.ingest(a.collection, srcs, enc, limits, a.sync, a.grant or [config.default_principal()], a.chunker)
-        for r in docs:
-            print(json.dumps(vars(r)))
+        docs, rx_result = indexing.ingest(
+            a.collection, srcs, enc, limits, a.sync, a.grant or [config.default_principal()], a.chunker
+        )
+        for doc_result in docs:
+            print(json.dumps(vars(doc_result)))
         print(json.dumps({"reindex": vars(rx_result), "encoder": enc.name}))
-        return 1 if any(r.status == "rejected" for r in docs) else 0
+        return 1 if any(d.status == "rejected" for d in docs) else 0
     if a.cmd == "reindex":
         print(json.dumps(vars(indexing.reindex(a.collection, enc, limits))))
     elif a.cmd == "grant":
@@ -78,7 +80,9 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "models":
         if a.action == "download":
             encoders.download_all()
-            print("downloaded", config.MINILM_NAME, config.MINILM_REVISION, config.RERANKER_NAME, config.RERANKER_REVISION)
+            print(
+                "downloaded", config.MINILM_NAME, config.MINILM_REVISION, config.RERANKER_NAME, config.RERANKER_REVISION
+            )
         else:
             for kind in ("minilm", "reranker"):
                 try:

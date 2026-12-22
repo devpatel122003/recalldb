@@ -106,7 +106,11 @@ def pdf_bytes(pages: list[str | None], image: bool = False) -> bytes:
             stream, res = b"", b"<< >>"
         objs.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
         content_id = len(objs)
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources " + res + b" /Contents %d 0 R >>" % content_id)
+        objs.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources "
+            + res
+            + b" /Contents %d 0 R >>" % content_id
+        )
         kids.append(len(objs))
     objs[1] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
     out = bytearray(b"%PDF-1.4\n")

@@ -1,0 +1,5 @@
+-r test.txt
+-r model.txt
+ruff==0.17.8
+mypy==2.3.1
+matplotlib==3.11.2

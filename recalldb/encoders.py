@@ -83,7 +83,8 @@ def _load(kind: str):
                 )
         except ImportError as exc:
             raise ModelUnavailable(
-                "sentence-transformers is not installed; install requirements/model.txt or set RECALLDB_ENCODER=hash"
+                "sentence-transformers is not installed. Install requirements/model.txt, then run "
+                "`python -m recalldb models download` (or set RECALLDB_ENCODER=hash for the offline test encoder)."
             ) from exc
         except OSError as exc:
             what = "reranker" if kind == "reranker" else "embedding model"

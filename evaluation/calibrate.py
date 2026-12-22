@@ -37,8 +37,9 @@ def main(argv=None) -> int:
         items += [(coll, q) for q in qs if q["split"] == "tune"]
     scores = set()
     for coll, q in items:
-        out = retrieval.search(Query(query=q["query"], collection=coll, version=q["version"], mode=a.mode),
-                               datasets.PRINCIPAL, enc)
+        out = retrieval.search(
+            Query(query=q["query"], collection=coll, version=q["version"], mode=a.mode), datasets.PRINCIPAL, enc
+        )
         scores.update(round(h.get("semantic", 0.0), 6) for h in out["candidates"])
     s = sorted(scores)
     grid = sorted({0.0, 1.01, *((x + y) / 2 for x, y in zip(s, s[1:], strict=False))})
@@ -46,8 +47,11 @@ def main(argv=None) -> int:
     for t in grid:
         e = 0
         for coll, q in items:
-            ans = api.build_answer(Query(query=q["query"], collection=coll, version=q["version"], mode=a.mode,
-                                         versions=q["versions"]), datasets.PRINCIPAL, threshold=t)
+            ans = api.build_answer(
+                Query(query=q["query"], collection=coll, version=q["version"], mode=a.mode, versions=q["versions"]),
+                datasets.PRINCIPAL,
+                threshold=t,
+            )
             e += q["answerable"] != bool(ans["passages"])
         errors.append(e)
     best = min(errors)

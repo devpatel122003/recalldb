@@ -33,7 +33,9 @@ class SourceFile:
     version: str
 
 
-def classify(filename: str, data: bytes, limits: Limits, doc: str | None = None, version: str | None = None) -> SourceFile:
+def classify(
+    filename: str, data: bytes, limits: Limits, doc: str | None = None, version: str | None = None
+) -> SourceFile:
     name = PurePosixPath(filename.replace("\\", "/")).name
     suffix = PurePosixPath(name).suffix.lower()
     if suffix not in KINDS:
@@ -96,11 +98,11 @@ def read_archive(path: Path, limits: Limits) -> list[SourceFile]:
                     take(info.filename, info.file_size, lambda info=info: zf.read(info))
     else:
         try:
-            tf = tarfile.open(fileobj=io.BytesIO(raw))
+            tf = tarfile.open(fileobj=io.BytesIO(raw))  # noqa: SIM115 - closed by the `with tf:` below
         except tarfile.TarError as exc:
             raise SourceError(f"{path.name}: not a zip or tar archive") from exc
         with tf:
-            for info in tf.getmembers():
-                if info.isfile():
-                    take(info.name, info.size, lambda info=info: tf.extractfile(info).read())  # type: ignore[union-attr]
+            for member in tf.getmembers():
+                if member.isfile():
+                    take(member.name, member.size, lambda m=member: tf.extractfile(m).read())  # type: ignore[union-attr]
     return [classify(name, data, limits) for name, data in sorted(members)]

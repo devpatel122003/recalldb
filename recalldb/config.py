@@ -40,6 +40,7 @@ class Limits:
     max_archive_members: int = field(default_factory=lambda: _int("RECALLDB_MAX_ARCHIVE_MEMBERS", 500))
     max_archive_bytes: int = field(default_factory=lambda: _int("RECALLDB_MAX_ARCHIVE_BYTES", 50 * 1024 * 1024))
     chunk_chars: int = field(default_factory=lambda: _int("RECALLDB_CHUNK_CHARS", 700))
+    query_timeout_ms: int = field(default_factory=lambda: _int("RECALLDB_QUERY_TIMEOUT_MS", 10_000))
 
 
 def database_url() -> str:

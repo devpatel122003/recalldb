@@ -40,15 +40,27 @@ def main(argv=None) -> int:
     p.add_argument("--trials", type=int, default=3)
     a = p.parse_args(argv)
     cases = [("text", False), ("semantic", False), ("hybrid", False), ("hybrid", True)]
-    run = Run("coldstart", seed=None, data={"collection": "manual"},
-              settings={"trials": a.trials, "cases": [f"{m}{'+rerank' if r else ''}" for m, r in cases],
-                        "note": "fresh process per trial; OS page cache warm"})
+    run = Run(
+        "coldstart",
+        seed=None,
+        data={"collection": "manual"},
+        settings={
+            "trials": a.trials,
+            "cases": [f"{m}{'+rerank' if r else ''}" for m, r in cases],
+            "note": "fresh process per trial; OS page cache warm",
+        },
+    )
     summary: dict[str, list] = {}
     for trial in range(a.trials):
-        for mode, rerank in cases[trial % len(cases):] + cases[: trial % len(cases)]:  # rotate order
+        for mode, rerank in cases[trial % len(cases) :] + cases[: trial % len(cases)]:  # rotate order
             t = time.perf_counter()
-            out = subprocess.run([sys.executable, "-c", CHILD, mode, "1" if rerank else "0"], capture_output=True,
-                                 text=True, timeout=300, check=True)
+            out = subprocess.run(
+                [sys.executable, "-c", CHILD, mode, "1" if rerank else "0"],
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=True,
+            )
             wall = (time.perf_counter() - t) * 1000
             row = json.loads(out.stdout.strip().splitlines()[-1])
             name = f"{mode}{'+rerank' if rerank else ''}"

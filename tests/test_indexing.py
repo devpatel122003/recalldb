@@ -53,7 +53,10 @@ def test_duplicate_upload_is_noop_and_revisions_are_kept(tmp_path, hash_encoder)
     indexing.ensure_collection(name, grant=["demo"])
     src = classify("api-v1.md", b"# retry\nretry_limit is 2", L)
     assert indexing.add_document(name, src).status == "added"
-    assert indexing.add_document(name, classify("renamed-copy.md", b"# retry\nretry_limit is 2", L, "api", "v1")).status == "unchanged"
+    assert (
+        indexing.add_document(name, classify("renamed-copy.md", b"# retry\nretry_limit is 2", L, "api", "v1")).status
+        == "unchanged"
+    )
     assert indexing.add_document(name, classify("api-v1.md", b"# retry\nretry_limit is 3", L)).status == "updated"
     indexing.reindex(name, hash_encoder)
     docs = indexing.list_documents(name)
@@ -69,7 +72,9 @@ def test_delete_removes_chunks_but_keeps_history(tmp_path, hash_encoder):
     assert indexing.delete_document(name, "a", "v1")
     indexing.reindex(name, hash_encoder)
     assert set(chunks(name)) == {"a-v2-0"}
-    assert ("a", "v1", "deleted") in {(d["doc"], d["version"], d["status"]) for d in indexing.list_documents(name, True)}
+    assert ("a", "v1", "deleted") in {
+        (d["doc"], d["version"], d["status"]) for d in indexing.list_documents(name, True)
+    }
     assert not indexing.delete_document(name, "a", "v1")
 
 
@@ -89,12 +94,18 @@ def test_interrupted_reindex_keeps_serving_previous_generation(tmp_path, hash_en
     hits = retrieval.search(Query(query="value", collection=name, mode="text"), "demo", hash_encoder)["hits"]
     assert hits and all(h["generation"] == first.generation for h in hits)
     with connect() as db:
-        building = db.execute("select count(*) from generations where collection=%s and status='building'", (name,)).fetchone()[0]
+        building = db.execute(
+            "select count(*) from generations where collection=%s and status='building'", (name,)
+        ).fetchone()[0]
     assert building == 1
     done = indexing.reindex(name, hash_encoder, small)
     assert done.generation != first.generation and "changed 0" in chunks(name)["d0-v1-0"][0]
     with connect() as db:
-        statuses = dict(db.execute("select status, count(*) from generations where collection=%s group by status", (name,)).fetchall())
+        statuses = dict(
+            db.execute(
+                "select status, count(*) from generations where collection=%s group by status", (name,)
+            ).fetchall()
+        )
         (n,) = db.execute("select count(*) from chunks where collection=%s", (name,)).fetchone()
     assert statuses.get("building") is None and statuses["failed"] == 1 and n == 6
 

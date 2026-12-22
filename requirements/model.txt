@@ -1,0 +1,5 @@
+# Adds the pinned MiniLM embedder and optional cross-encoder (CPU). Weights are
+# downloaded only by `python -m recalldb models download`.
+-r core.txt
+sentence-transformers==6.3.0
+torch==2.16.0

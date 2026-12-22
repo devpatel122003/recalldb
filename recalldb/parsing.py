@@ -165,7 +165,7 @@ def _pdf_worker(data: bytes, max_pages: int, memory: int, conn) -> None:  # prag
             pages.append(page.extract_text() or "")
             try:
                 images += len(page.images)
-            except Exception:
+            except Exception:  # noqa: S110 - image count only improves the error message
                 pass
         conn.send(("ok", pages, images))
     except MemoryError:
@@ -177,7 +177,9 @@ def _pdf_worker(data: bytes, max_pages: int, memory: int, conn) -> None:  # prag
 def parse_pdf(data: bytes, limits: Limits) -> ParsedDoc:
     ctx = mp.get_context("spawn")
     parent, child = ctx.Pipe(duplex=False)
-    proc = ctx.Process(target=_pdf_worker, args=(data, limits.max_pdf_pages, limits.parse_memory_bytes, child), daemon=True)
+    proc = ctx.Process(
+        target=_pdf_worker, args=(data, limits.max_pdf_pages, limits.parse_memory_bytes, child), daemon=True
+    )
     proc.start()
     child.close()
     try:

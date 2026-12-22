@@ -27,7 +27,7 @@ from psycopg.types.json import Jsonb
 
 from . import config
 from .chunking import CHUNKERS, chunk
-from .db import connect
+from .db import connect, one
 from .encoders import Encoder
 from .parsing import ParsedDoc, Section, parse
 from .sources import SourceError, SourceFile
@@ -97,10 +97,12 @@ def add_document(collection: str, source: SourceFile, limits: config.Limits | No
         ).fetchone()
         if cur and cur[1] == digest:
             return DocResult(source.filename, source.doc, source.version, "unchanged", cur[0])
-        (rev,) = db.execute(
-            "select coalesce(max(revision),0)+1 from documents where collection=%s and doc=%s and version=%s",
-            (collection, source.doc, source.version),
-        ).fetchone()
+        (rev,) = one(
+            db.execute(
+                "select coalesce(max(revision),0)+1 from documents where collection=%s and doc=%s and version=%s",
+                (collection, source.doc, source.version),
+            )
+        )
         if cur:
             db.execute(
                 "update documents set status='superseded', retired_at=now() "
@@ -110,7 +112,17 @@ def add_document(collection: str, source: SourceFile, limits: config.Limits | No
         db.execute(
             "insert into documents(collection,doc,version,revision,source,parser,digest,body,layout,status) "
             "values (%s,%s,%s,%s,%s,%s,%s,%s,%s,'current')",
-            (collection, source.doc, source.version, rev, source.filename, parsed.parser, digest, parsed.text, Jsonb(_layout(parsed))),
+            (
+                collection,
+                source.doc,
+                source.version,
+                rev,
+                source.filename,
+                parsed.parser,
+                digest,
+                parsed.text,
+                Jsonb(_layout(parsed)),
+            ),
         )
     return DocResult(source.filename, source.doc, source.version, "updated" if cur else "added", rev)
 
@@ -188,7 +200,7 @@ def reindex(
     limits = limits or config.Limits()
     lock = connect(autocommit=True)
     try:
-        (got,) = lock.execute("select pg_try_advisory_lock(hashtext(%s))", ("reindex:" + collection,)).fetchone()
+        (got,) = one(lock.execute("select pg_try_advisory_lock(hashtext(%s))", ("reindex:" + collection,)))
         if not got:
             raise ReindexBusy(f"collection {collection} is already being reindexed")
         _cleanup_abandoned(lock, collection)
@@ -197,16 +209,16 @@ def reindex(
             raise ValueError(f"unknown collection {collection}")
         chunker, base = row
         plan = plan_chunks(collection, chunker, encoder, limits.chunk_chars)
-        old = dict(
+        old: dict[str, str] = dict(
             lock.execute(
                 "select id, digest from chunks where collection=%s and generation=%s", (collection, base)
             ).fetchall()
         )
         new = {r["id"]: r["digest"] for r in plan}
-        changed = sum(1 for k, d in new.items() if old.get(k) != d)
+        changed = sum(old.get(k) != d for k, d in new.items())
         if base is not None and new == old:
             return ReindexResult(base, 0, len(plan), 0, True)
-        (gen,) = lock.execute("select nextval('generation_seq')").fetchone()
+        (gen,) = one(lock.execute("select nextval('generation_seq')"))
         lock.execute(
             "insert into generations(collection,generation,status,embedding_revision,chunker,base_generation,chunks) "
             "values (%s,%s,'building',%s,%s,%s,%s)",
@@ -245,9 +257,25 @@ def reindex(
                 ) as cp:
                     for r, k in zip(rows, keys, strict=True):
                         cp.write_row(
-                            (collection, gen, r["id"], r["doc"], r["version"], r["revision"], r["source"], r["section"],
-                             r["page"], r["line_start"], r["line_end"], r["char_start"], r["char_end"], r["body"],
-                             r["digest"], encoder.revision, _vec_text(cached[k]))
+                            (
+                                collection,
+                                gen,
+                                r["id"],
+                                r["doc"],
+                                r["version"],
+                                r["revision"],
+                                r["source"],
+                                r["section"],
+                                r["page"],
+                                r["line_start"],
+                                r["line_end"],
+                                r["char_start"],
+                                r["char_end"],
+                                r["body"],
+                                r["digest"],
+                                encoder.revision,
+                                _vec_text(cached[k]),
+                            )
                         )
                 db.execute(
                     "update generations set embedded=%s where collection=%s and generation=%s",
@@ -256,9 +284,9 @@ def reindex(
             if progress:
                 progress(min(1.0, (start + len(rows)) / max(1, len(plan))))
         with connect() as db:
-            (active,) = db.execute(
-                "select active_generation from collections where name=%s for update", (collection,)
-            ).fetchone()
+            (active,) = one(
+                db.execute("select active_generation from collections where name=%s for update", (collection,))
+            )
             if active != base:
                 raise ReindexBusy("active generation moved during the build")
             db.execute("update collections set active_generation=%s where name=%s", (gen, collection))

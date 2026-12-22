@@ -32,14 +32,33 @@ MODES = ["text", "semantic", "hybrid"]
 def main(reps: int = 5, seed: int = 7, threshold: float | None = 0.34) -> int:
     enc = encoders.default_encoder()
     api.use_encoder(enc)
-    indexing.ingest("manual", read_folder(datasets.ROOT / "fixtures" / "manual", config.Limits()), enc,
-                    sync=True, grant=["demo", datasets.PRINCIPAL])
+    indexing.ingest(
+        "manual",
+        read_folder(datasets.ROOT / "fixtures" / "manual", config.Limits()),
+        enc,
+        sync=True,
+        grant=["demo", datasets.PRINCIPAL],
+    )
     queries = [q for q in datasets.original_queries() if q["split"] == "held"]
-    run = Run("original-repro", seed=seed,
-              data={"dataset": "original", "corpus_sha256": datasets.corpus_digest("original"), "split": "held",
-                    "queries": len(queries), "encoder": enc.name, "embedding_revision": enc.revision},
-              settings={"modes": MODES, "reps": reps, "k": 5, "threshold": threshold,
-                        "warmup": "one encode plus one query per mode before timing"})
+    run = Run(
+        "original-repro",
+        seed=seed,
+        data={
+            "dataset": "original",
+            "corpus_sha256": datasets.corpus_digest("original"),
+            "split": "held",
+            "queries": len(queries),
+            "encoder": enc.name,
+            "embedding_revision": enc.revision,
+        },
+        settings={
+            "modes": MODES,
+            "reps": reps,
+            "k": 5,
+            "threshold": threshold,
+            "warmup": "one encode plus one query per mode before timing",
+        },
+    )
     enc.encode(["warmup"])
     for m in MODES:
         retrieval.search(Query(query="warmup", collection="manual", mode=m), datasets.PRINCIPAL, enc)
@@ -53,8 +72,9 @@ def main(reps: int = 5, seed: int = 7, threshold: float | None = 0.34) -> int:
                 retrieval.RESULTS.clear()
                 retrieval.QUERY_VECTORS.clear()
                 t = time.perf_counter()
-                retrieval.search(Query(query=q["query"], collection="manual", version=q["version"], mode=m),
-                                 datasets.PRINCIPAL, enc)
+                retrieval.search(
+                    Query(query=q["query"], collection="manual", version=q["version"], mode=m), datasets.PRINCIPAL, enc
+                )
                 lat[m].append((time.perf_counter() - t) * 1000)
                 run.record(kind="latency", mode=m, query=q["query"], ms=lat[m][-1])
     summary = {}
@@ -68,15 +88,27 @@ def main(reps: int = 5, seed: int = 7, threshold: float | None = 0.34) -> int:
                 rec.append(recall_at(ranks, 5))
                 rr.append(mrr(ranks))
             errors += q["answerable"] != bool(api.build_answer(query, datasets.PRINCIPAL, threshold)["passages"])
-        line = {"mode": m, "recall5": float(np.mean(rec)), "mrr": float(np.mean(rr)),
-                "abstention_errors": errors, "p95_ms": float(np.percentile(lat[m], 95)),
-                "p50_ms": float(np.percentile(lat[m], 50)), "latency_samples": len(lat[m]),
-                "threshold": threshold, "encoder": enc.name}
+        line = {
+            "mode": m,
+            "recall5": float(np.mean(rec)),
+            "mrr": float(np.mean(rr)),
+            "abstention_errors": errors,
+            "p95_ms": float(np.percentile(lat[m], 95)),
+            "p50_ms": float(np.percentile(lat[m], 50)),
+            "latency_samples": len(lat[m]),
+            "threshold": threshold,
+            "encoder": enc.name,
+        }
         print(json.dumps(line))
         run.record(kind="quality", **line)
         summary[m] = dict(line, latency_ms=latency_stats(lat[m]), answerable=len(rec), held_out=len(queries))
-    run.finish(summary, {"answerable_count_is_17": all(s["answerable"] == 17 for s in summary.values()),
-                         "held_out_count_is_21": len(queries) == 21})
+    run.finish(
+        summary,
+        {
+            "answerable_count_is_17": all(s["answerable"] == 17 for s in summary.values()),
+            "held_out_count_is_21": len(queries) == 21,
+        },
+    )
     return 0
 
 

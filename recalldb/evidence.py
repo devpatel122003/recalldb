@@ -96,13 +96,36 @@ def conflicts(evidence: list[dict]) -> list[dict]:
 
 
 def _payload(h: dict) -> dict:
-    keep = ("id", "body", "version", "doc", "citation", "section", "char_start", "char_end", "line_start",
-            "line_end", "page", "revision", "text", "semantic", "bm25", "rerank", "rrf")
+    keep = (
+        "id",
+        "body",
+        "version",
+        "doc",
+        "citation",
+        "section",
+        "char_start",
+        "char_end",
+        "line_start",
+        "line_end",
+        "page",
+        "revision",
+        "text",
+        "semantic",
+        "bm25",
+        "rerank",
+        "rrf",
+    )
     return {k: h[k] for k in keep if k in h}
 
 
-def answer(query: str, candidates: list[dict], threshold: float, versions: list[str] | None = None,
-           extra: dict[str, list[dict]] | None = None, doc_versions=None) -> dict:
+def answer(
+    query: str,
+    candidates: list[dict],
+    threshold: float,
+    versions: list[str] | None = None,
+    extra: dict[str, list[dict]] | None = None,
+    doc_versions=None,
+) -> dict:
     """Build the /answer payload.
 
     `candidates` is the fused list for the query. `extra` maps a version to a
@@ -138,11 +161,22 @@ def answer(query: str, candidates: list[dict], threshold: float, versions: list[
     else:
         wanted = sorted(doc_versions(doc)) if doc_versions else sorted({h["version"] for h in pool if h["doc"] == doc})
         if len(wanted) > 2:
-            return dict(base, passages=[], quotes=[quote(pool[0], query)], missing=[], versions=wanted,
-                        reason=f"Insufficient evidence: {doc} has {len(wanted)} versions; name the two to compare")
+            return dict(
+                base,
+                passages=[],
+                quotes=[quote(pool[0], query)],
+                missing=[],
+                versions=wanted,
+                reason=f"Insufficient evidence: {doc} has {len(wanted)} versions; name the two to compare",
+            )
         if len(wanted) < 2:
-            return dict(base, passages=[], quotes=[quote(pool[0], query)], missing=["(no other version)"],
-                        reason=f"Insufficient evidence: only {', '.join(wanted)} of {doc} exists")
+            return dict(
+                base,
+                passages=[],
+                quotes=[quote(pool[0], query)],
+                missing=["(no other version)"],
+                reason=f"Insufficient evidence: only {', '.join(wanted)} of {doc} exists",
+            )
     chosen: dict[str, dict] = {}
     for h in pool:
         if h["doc"] == doc and h["version"] in wanted and h["version"] not in chosen:
@@ -151,6 +185,11 @@ def answer(query: str, candidates: list[dict], threshold: float, versions: list[
     found = [chosen[v] for v in wanted if v in chosen]
     quotes = [quote(h, query) for h in found]
     if missing:
-        return dict(base, passages=[], quotes=quotes, missing=missing,
-                    reason="Insufficient evidence: no supporting passage for " + ", ".join(missing))
+        return dict(
+            base,
+            passages=[],
+            quotes=quotes,
+            missing=missing,
+            reason="Insufficient evidence: no supporting passage for " + ", ".join(missing),
+        )
     return dict(base, passages=[_payload(h) for h in found], quotes=quotes, versions=wanted)

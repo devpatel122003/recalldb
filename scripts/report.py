@@ -1,0 +1,331 @@
+"""Build plots and result tables from run directories. Never edit the numbers by hand.
+
+    python scripts/report.py            # rewrite marked blocks in BENCHMARKS.md and README.md, plots in docs/results/
+    python scripts/report.py --check    # exit 1 if the generated blocks are out of date
+
+For each run name the newest directory with a summary.json is used. Directories
+containing NOTE.md or ending in -INVALID or -before-fixes are skipped. Every table
+links to the raw JSONL it came from.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RUNS = ROOT / "runs"
+PLOTS = ROOT / "docs" / "results"
+
+
+def latest(prefix: str) -> Path | None:
+    cands = [
+        d for d in sorted(RUNS.glob(f"*-{prefix}")) if (d / "summary.json").exists() and not (d / "NOTE.md").exists()
+    ]
+    return cands[-1] if cands else None
+
+
+def load(d: Path) -> tuple[dict, dict]:
+    return json.loads((d / "manifest.json").read_text()), json.loads((d / "summary.json").read_text())
+
+
+def rel(p: Path) -> str:
+    return p.relative_to(ROOT).as_posix()
+
+
+def fmt(x, digits=3):
+    return "n/a" if x is None else f"{x:.{digits}f}"
+
+
+def provenance(m: dict) -> str:
+    h = m["hardware"]
+    return (
+        f"Revision `{(m['revision'] or 'none')[:10]}`{' (dirty)' if m['dirty'] else ''}, {h['cpu'] or h['machine']}, "
+        f"{h['logical_cpus']} logical CPUs, Python {h['python']}, PostgreSQL {m['database'].get('postgresql')}, "
+        f"pgvector {m['database'].get('pgvector')}, seed {m['seed']}."
+    )
+
+
+def quality_table(d: Path, only: list[str] | None = None) -> str:
+    m, s = load(d)
+    rows = [
+        "| Configuration | Recall@5 | Recall@10 | MRR | nDCG@10 | Missed answers | False answers | Correct citations | p50 ms | p95 ms |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for name, c in s["configs"].items():
+        if only and name not in only:
+            continue
+        L = c["latency_ms"]
+        rows.append(
+            f"| {name} | {fmt(c['recall5'])} | {fmt(c['recall10'])} | {fmt(c['mrr'])} | {fmt(c['ndcg10'])} | "
+            f"{c['missed_answers']}/{c['answerable']} | {c['false_answers']}/{c['queries']} | "
+            f"{c['citation_correct']}/{c['citation_denominator']} | {fmt(L.get('p50'), 1)} | {fmt(L.get('p95'), 1)} |"
+        )
+    data = m["data"]
+    n_lat = next(iter(s["configs"].values()))["latency_ms"]["n"]
+    rows.append("")
+    rows.append(
+        f"{data['queries']} {data['split']}-split queries from the `{data['dataset']}` set, "
+        f"{m['settings']['reps']} timed rounds ({n_lat} latency samples per row, caches cleared before each "
+        f"request, configuration order shuffled each round). {provenance(m)} "
+        f"Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def original_table(d: Path) -> str:
+    m, s = load(d)
+    rows = ["| Mode | Recall@5 | MRR | Abstention errors (of 21) | p50 ms | p95 ms |", "|---|---|---|---|---|---|"]
+    for mode, c in s.items():
+        rows.append(
+            f"| {mode} | {fmt(c['recall5'])} | {fmt(c['mrr'])} | {c['abstention_errors']} | "
+            f"{fmt(c['latency_ms']['p50'], 1)} | {fmt(c['latency_ms']['p95'], 1)} |"
+        )
+    rows.append("")
+    rows.append(
+        f"17 answerable and 4 unanswerable held-out questions, fixed threshold 0.34 as in the first version, "
+        f"{s['text']['latency_ms']['n']} warm latency samples per mode. {provenance(m)} "
+        f"Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def scale_table(d: Path) -> str:
+    m, s = load(d)
+    rows = [
+        "| Strategy | Recall@10 vs exact (mean) | Worst query | p50 ms | p95 ms | p99 ms |",
+        "|---|---|---|---|---|---|",
+    ]
+    for name, c in s["strategies"].items():
+        L = c["latency_ms"]
+        rows.append(
+            f"| {name.replace('hnsw_ef', 'HNSW ef_search=')} | {fmt(c['recall_at_10_vs_exact'], 4)} | "
+            f"{fmt(c['min_recall_at_10'], 1)} | {fmt(L['p50'], 2)} | {fmt(L['p95'], 2)} | {fmt(L.get('p99'), 2)} |"
+        )
+    st = m["settings"]
+    rows.append("")
+    rows.append(
+        f"{s['chunks']:,} synthetic chunks, {m['data']['queries']} query vectors, {st['reps']} rounds "
+        f"({next(iter(s['strategies'].values()))['latency_ms']['n']} samples per row). HNSW m={st['hnsw_m']}, "
+        f"ef_construction={st['ef_construction']}: build {s['hnsw_build_seconds']:.1f} s, index "
+        f"{s['hnsw_index_bytes'] / 1e6:.1f} MB, PostgreSQL backend peak RSS "
+        f"{(s['backend_peak_rss_bytes'] or 0) / 1e6:.0f} MB. Reindex {s['reindex_seconds']:.0f} s "
+        f"({s['chunks_per_second']:.0f} chunks/s{_embedded_note(d)}). {provenance(m)} "
+        f"Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def _embedded_note(d: Path) -> str:
+    for line in (d / "raw.jsonl").open():
+        row = json.loads(line)
+        if row.get("kind") == "ingest":
+            return ", including MiniLM embedding" if row["embedded"] else ", vectors from the embedding cache"
+    return ""
+
+
+def coldstart_table(d: Path) -> str:
+    m, s = load(d)
+    rows = [
+        "| Case | Import ms (median) | First query ms (median) | Second query ms (median) | Trials |",
+        "|---|---|---|---|---|",
+    ]
+    for name, c in s.items():
+        med = {k: sorted(v)[len(v) // 2] for k, v in c.items()}
+        rows.append(
+            f"| {name} | {med['import_ms']:.0f} | {med['first_query_ms']:.0f} | {med['second_query_ms']:.1f} | "
+            f"{len(c['import_ms'])} |"
+        )
+    rows.append("")
+    rows.append(
+        f"Fresh Python process per trial; the OS file cache was warm. {provenance(m)} "
+        f"Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def scifact_table(d: Path) -> str:
+    m, s = load(d)
+    rows = ["| Mode | Recall@5 | Recall@10 | MRR | nDCG@10 | p50 ms | p95 ms |", "|---|---|---|---|---|---|---|"]
+    for name, c in s["configs"].items():
+        L = c["latency_ms"]
+        rows.append(
+            f"| {name} | {fmt(c['recall5'])} | {fmt(c['recall10'])} | {fmt(c['mrr'])} | {fmt(c['ndcg10'])} | "
+            f"{fmt(L.get('p50'), 1)} | {fmt(L.get('p95'), 1)} |"
+        )
+    rows.append("")
+    rows.append(
+        f"BEIR SciFact test split: {s['queries']} queries with official relevance judgments over "
+        f"{s['documents']:,} abstracts, document-level metrics (a document's rank is its best chunk's rank). "
+        f"{provenance(m)} Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
+    )
+    return "\n".join(rows)
+
+
+def plot_accuracy_latency(d: Path, out: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    matplotlib.rcParams["svg.hashsalt"] = "recalldb"
+    import matplotlib.pyplot as plt
+
+    m, s = load(d)
+    fig, ax = plt.subplots(figsize=(8, 4.8), dpi=100)
+    pts = [
+        (n, c["latency_ms"]["p50"], c["ndcg10"], c["false_answers"])
+        for n, c in s["configs"].items()
+        if n.endswith("/heading") or n.endswith("/window")
+    ]
+    for n, x, y, _false in pts:
+        rerank = "+rerank" in n
+        ax.scatter(x, y, s=40, marker="s" if rerank else "o", color="#555" if rerank else "#0b57d0", zorder=3)
+    labelled = {}
+    for n, x, y, _false in sorted(pts, key=lambda p: -p[2]):
+        key = (round(x, 0), round(y, 2))
+        if key in labelled:
+            continue
+        labelled[key] = n
+        ax.annotate(
+            n.replace("/heading", " (heading)").replace("/window", " (window)"),
+            (x, y),
+            fontsize=7,
+            xytext=(4, 3),
+            textcoords="offset points",
+        )
+    ax.set_xscale("log")
+    ax.set_xlabel("Warm retrieval latency, p50 (ms, log scale)")
+    ax.set_ylabel("nDCG@10 on held-out queries")
+    ax.set_ylim(0.35, 1.03)
+    ax.grid(True, which="both", linewidth=0.4, alpha=0.5)
+    ax.set_title(f"Version-aware set, {m['data']['queries']} held-out queries: ranking quality vs latency", fontsize=10)
+    ax.text(
+        0.01,
+        0.02,
+        "circle = no reranker, square = cross-encoder rerank. Ranking only; see table for false answers.",
+        transform=ax.transAxes,
+        fontsize=7,
+        color="#333",
+    )
+    fig.tight_layout()
+    fig.savefig(out, format="svg", metadata={"Date": None})
+    plt.close(fig)
+
+
+def plot_hnsw(dirs: list[Path], out: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    matplotlib.rcParams["svg.hashsalt"] = "recalldb"
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(8, 4.5), dpi=100)
+    for d, color in zip(dirs, ["#0b57d0", "#b3261e"], strict=False):
+        m, s = load(d)
+        xs, ys, labels = [], [], []
+        for name, c in s["strategies"].items():
+            if name == "exact":
+                ax.scatter(c["latency_ms"]["p50"], 1.0, marker="X", s=70, color=color, zorder=3)
+                ax.annotate(
+                    f"exact, {s['chunks']:,} chunks",
+                    (c["latency_ms"]["p50"], 1.0),
+                    fontsize=7,
+                    xytext=(-10, -12),
+                    textcoords="offset points",
+                    ha="right",
+                )
+                continue
+            xs.append(c["latency_ms"]["p50"])
+            ys.append(c["recall_at_10_vs_exact"])
+            labels.append(name.replace("hnsw_ef", "ef="))
+        ax.plot(xs, ys, marker="o", color=color, label=f"HNSW, {s['chunks']:,} chunks")
+        for x, y, lab in zip(xs, ys, labels, strict=True):
+            ax.annotate(lab, (x, y), fontsize=7, xytext=(4, -10), textcoords="offset points")
+    ax.set_xscale("log")
+    ax.set_xlabel("Query latency, p50 (ms, log scale)")
+    ax.set_ylabel("Recall@10 against exact search")
+    ax.grid(True, which="both", linewidth=0.4, alpha=0.5)
+    ax.legend(fontsize=8, loc="lower right")
+    ax.set_title("Approximation loss vs speed on a synthetic load corpus (not relevance)", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(out, format="svg", metadata={"Date": None})
+    plt.close(fig)
+
+
+def blocks() -> dict[str, str]:
+    out = {}
+    if d := latest("original-repro"):
+        out["original"] = original_table(d)
+    if d := latest("quality-versioned-held"):
+        out["versioned"] = quality_table(d)
+        keep = [
+            "text/heading",
+            "bm25/heading",
+            "semantic/heading",
+            "hybrid/heading",
+            "hybrid_bm25/window",
+            "hybrid+rerank/heading",
+        ]
+        out["versioned-short"] = quality_table(d, keep)
+    if d := latest("quality-original-held"):
+        out["original-full"] = quality_table(
+            d,
+            [
+                "text/heading",
+                "bm25/heading",
+                "semantic/heading",
+                "hybrid/heading",
+                "hybrid_bm25/heading",
+                "hybrid+rerank/heading",
+            ],
+        )
+    if d := latest("coldstart"):
+        out["coldstart"] = coldstart_table(d)
+    for n in ("scale-10000", "scale-100000"):
+        if d := latest(n):
+            out[n] = scale_table(d)
+    if d := latest("quality-scifact-test"):
+        out["scifact"] = scifact_table(d)
+    return out
+
+
+def render(text: str, generated: dict[str, str]) -> str:
+    def sub(m: re.Match) -> str:
+        key = m.group(1)
+        body = generated.get(key, "_Not run yet. See the command above to produce it._")
+        return f"<!-- results:{key} -->\n{body}\n<!-- /results:{key} -->"
+
+    return re.sub(r"<!-- results:([\w-]+) -->.*?<!-- /results:\1 -->", sub, text, flags=re.S)
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser()
+    p.add_argument("--check", action="store_true")
+    a = p.parse_args(argv)
+    generated = blocks()
+    stale = []
+    for f in (ROOT / "BENCHMARKS.md", ROOT / "README.md"):
+        old = f.read_text()
+        new = render(old, generated)
+        if new != old:
+            stale.append(f.name)
+            if not a.check:
+                f.write_text(new)
+    if not a.check:
+        PLOTS.mkdir(parents=True, exist_ok=True)
+        if d := latest("quality-versioned-held"):
+            plot_accuracy_latency(d, PLOTS / "accuracy-vs-latency.svg")
+        scale = [d for n in ("scale-10000", "scale-100000") if (d := latest(n))]
+        if scale:
+            plot_hnsw(scale, PLOTS / "hnsw-recall-vs-latency.svg")
+    if a.check and stale:
+        print("out of date:", ", ".join(stale), "- run python scripts/report.py")
+        return 1
+    print("updated" if stale and not a.check else "up to date", ", ".join(stale))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

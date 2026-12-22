@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- Source for docs/launch/social-preview.png (1280x640). Rendered locally with Playwright; the quotes are real /answer output for the shipped fixtures. -->
+<html><head><meta charset="utf-8"><style>
+body{margin:0;width:1280px;height:640px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#111317;color:#eceef2;display:flex;flex-direction:column;justify-content:center;padding:0 80px;box-sizing:border-box}
+h1{font-size:64px;margin:0 0 8px;letter-spacing:-.02em}
+p.q{font-size:30px;color:#b3b8c3;margin:0 0 36px}
+.pair{display:flex;gap:28px}
+.card{flex:1;border:2px solid #3a3f4a;border-radius:12px;padding:22px 26px;font-size:26px;line-height:1.4}
+.badge{display:inline-block;border:2px solid #8ab4f8;color:#8ab4f8;border-radius:6px;padding:0 10px;font-weight:700;font-size:20px;margin-bottom:10px}
+mark{background:#6b5400;color:inherit;padding:0 4px;border-radius:3px}
+.foot{margin-top:34px;font-size:22px;color:#b3b8c3}
+</style></head><body>
+<h1>RecallDB</h1>
+<p class="q">“Which retry setting changed?” Answered only from cited passages.</p>
+<div class="pair">
+ <div class="card"><span class="badge">v1</span><br>In v1, retry_limit sets retry attempts after transient failure to <mark>2</mark>.</div>
+ <div class="card"><span class="badge">v2</span><br>In v2, retry_limit sets retry attempts after transient failure to <mark>5</mark>.</div>
+</div>
+<p class="foot">PostgreSQL text search + pgvector, fused by reciprocal rank · abstains when evidence is missing</p>
+</body></html>

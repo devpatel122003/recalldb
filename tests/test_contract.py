@@ -13,7 +13,7 @@ def test_search_returns_list_with_original_fields(client, manual):
     r = client.post("/search", json={"query": "retry_limit", "collection": manual, "version": "v1"})
     assert r.status_code == 200
     hits = r.json()
-    assert isinstance(hits, list) and ORIGINAL_HIT_KEYS <= set(hits[0])
+    assert isinstance(hits, list) and set(hits[0]) >= ORIGINAL_HIT_KEYS
     assert hits[0]["id"] == "retry_limit-v1-0"
     assert hits[0]["citation"].startswith(f"/source/{manual}/retry_limit-v1-0")
 

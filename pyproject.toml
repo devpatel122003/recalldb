@@ -17,10 +17,11 @@ extend-exclude = ["runs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "S"]
-ignore = ["S101", "S608", "S311", "B008", "SIM105"]
+ignore = ["S101", "S608", "S311", "B008", "SIM105", "E501"]  # E501: ruff format owns wrapping; long literals are fine
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S", "E501"]
+"tests/*" = ["S"]
+"evaluation/*" = ["S603", "S607"]  # local benchmark scripts run git and python with fixed arguments
 
 [tool.mypy]
 python_version = "3.12"
