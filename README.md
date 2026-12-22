@@ -4,7 +4,7 @@
 
 Python, FastAPI, PostgreSQL + pgvector, sentence-transformers (MiniLM embeddings and a cross-encoder), and a dependency-free JavaScript UI. Every number below comes from a logged run in [`runs/`](runs).
 
-![Search workspace answering "Which retry setting changed?" with a v1 quotation (2 retries) and a v2 quotation (5 retries), above three ranking columns: lexical hits (empty), semantic candidates and fused order](docs/screenshots/answer-desktop.png)
+![Demo: a v1-only question answered with the v1 quotation; a comparison answered with one quotation from each release (2 retries in v1, 5 in v2); the v2 citation opening the stored source with the cited lines highlighted; and "weather forecast" answered with "Insufficient evidence"](docs/screenshots/demo.gif)
 
 ## Why
 

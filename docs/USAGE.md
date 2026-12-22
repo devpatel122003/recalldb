@@ -78,6 +78,18 @@ python scripts/report.py   # regenerates the tables in docs/RESULTS.md and BENCH
 
 The public benchmarks (SciFact, NFCorpus) download their data on request, and the 100,000-passage scale run takes about 12 minutes; the exact commands are in [BENCHMARKS.md](../BENCHMARKS.md#reproduce).
 
+## Screenshots and demo GIF
+
+With the server running on the `manual` collection (`python app.py`, then `python -m recalldb serve`):
+
+```bash
+node scripts/screenshots.mjs   # docs/screenshots/*.png plus accessibility checks
+```
+
+```bash
+node scripts/demo-gif.mjs      # docs/screenshots/demo.gif (needs ffmpeg)
+```
+
 ## Cleanup
 
 ```bash
