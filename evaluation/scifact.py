@@ -1,6 +1,10 @@
-"""Opt-in public benchmark: BEIR SciFact, test split, official relevance judgments.
+"""Opt-in public benchmarks: BEIR SciFact or NFCorpus, test split, official relevance judgments.
 
     RECALLDB_ALLOW_DATASET_DOWNLOAD=1 python -m evaluation.scifact
+    RECALLDB_ALLOW_DATASET_DOWNLOAD=1 python -m evaluation.scifact --dataset nfcorpus --name quality-nfcorpus-test
+
+NFCorpus has graded judgments (1 or 2); like the SciFact run, nDCG here is binary:
+any judged-relevant document counts as one hit.
 
 The dataset is downloaded at run time into ~/.cache/recalldb (never committed);
 see evaluation/datasets.py for the license note. The evaluation unit is the
@@ -24,7 +28,7 @@ from evaluation.runlog import Run, latency_stats
 from recalldb import api, config, encoders, indexing, retrieval, vectorindex
 from recalldb.retrieval import Query
 
-COLL = "beir-scifact"
+NAMES = {"scifact": "BEIR SciFact", "nfcorpus": "BEIR NFCorpus"}
 
 
 def ranked_docs(hits: list[dict]) -> list[dict]:
@@ -41,28 +45,31 @@ def main(argv=None) -> int:
     p.add_argument("--modes", default="text,bm25,semantic,hybrid,hybrid_bm25")
     p.add_argument("--reps", type=int, default=2)
     p.add_argument("--seed", type=int, default=7)
-    p.add_argument("--name", default="quality-scifact-test")
+    p.add_argument("--name", default=None)
+    p.add_argument("--dataset", choices=sorted(NAMES), default="scifact")
     a = p.parse_args(argv)
+    coll = f"beir-{a.dataset}"
+    a.name = a.name or f"quality-{a.dataset}-test"
     enc = encoders.MINILM
     api.use_encoder(enc)
-    sources, queries, qrels, sha = datasets.scifact()
+    sources, queries, qrels, sha = datasets.beir(a.dataset)
     t = time.perf_counter()
-    indexing.ensure_collection(COLL, grant=[datasets.PRINCIPAL])
+    indexing.ensure_collection(coll, grant=[datasets.PRINCIPAL])
     for s in sources:
-        indexing.add_document(COLL, s)
-    rx = indexing.reindex(COLL, enc)
+        indexing.add_document(coll, s)
+    rx = indexing.reindex(coll, enc)
     setup_s = time.perf_counter() - t
     modes = a.modes.split(",")
     run = Run(
         a.name,
         seed=a.seed,
         data={
-            "dataset": "BEIR SciFact",
+            "dataset": NAMES[a.dataset],
             "zip_sha256": sha,
             "split": "test",
             "queries": len(queries),
             "documents": len(sources),
-            "license": datasets.SCIFACT_LICENSE,
+            "license": datasets.BEIR_LICENSES[a.dataset],
             "encoder": enc.name,
             "embedding_revision": enc.revision,
         },
@@ -77,7 +84,7 @@ def main(argv=None) -> int:
             "vector_index": {
                 "hnsw_min_passages": config.hnsw_min_passages(),
                 "hnsw_ef_search": config.hnsw_ef_search(),
-                "hnsw_index_present": vectorindex.has_index(COLL),
+                "hnsw_index_present": vectorindex.has_index(coll),
             },
         },
     )
@@ -86,16 +93,16 @@ def main(argv=None) -> int:
     qids = sorted(queries)
     for mode in modes:
         for qid in qids[:3]:
-            retrieval.search(Query(query=queries[qid][:512], collection=COLL, mode=mode, candidates=100), "eval", enc)
+            retrieval.search(Query(query=queries[qid][:512], collection=coll, mode=mode, candidates=100), "eval", enc)
         rows = []
         for qid in qids:
             out = retrieval.search(
-                Query(query=queries[qid][:512], collection=COLL, mode=mode, candidates=100, k=20),
+                Query(query=queries[qid][:512], collection=coll, mode=mode, candidates=100, k=20),
                 datasets.PRINCIPAL,
                 enc,
             )
             docs = ranked_docs(out["candidates"])
-            units = [f"d{d}" for d, rel in qrels[qid].items() if rel > 0]
+            units = [f"d{datasets._safe(d)}" for d, rel in qrels[qid].items() if rel > 0]
             ranks = first_hits(docs, units, lambda h, u: h["doc"] == u)
             row = {
                 "qid": qid,
@@ -122,7 +129,7 @@ def main(argv=None) -> int:
                 retrieval.QUERY_VECTORS.clear()
                 t = time.perf_counter()
                 retrieval.search(
-                    Query(query=queries[qid][:512], collection=COLL, mode=mode, candidates=100, k=20),
+                    Query(query=queries[qid][:512], collection=coll, mode=mode, candidates=100, k=20),
                     datasets.PRINCIPAL,
                     enc,
                 )

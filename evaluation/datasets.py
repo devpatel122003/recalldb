@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -131,9 +132,15 @@ class Spans:
         return s is not None and hit["char_start"] <= s[0] and s[1] <= hit["char_end"]
 
 
-# --- BEIR SciFact (opt-in) ---------------------------------------------------------------
+# --- BEIR SciFact and NFCorpus (opt-in) ------------------------------------------------
 
-SCIFACT_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip"
+BEIR_URL = "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/{name}.zip"
+SCIFACT_URL = BEIR_URL.format(name="scifact")
+NFCORPUS_LICENSE = (
+    "NFCorpus (Boteva et al., 2016) via the BEIR benchmark (Thakur et al., 2021). The Hugging Face card for "
+    "BeIR/nfcorpus lists CC BY-SA 4.0. RecallDB downloads it at run time for non-commercial evaluation and "
+    "never commits or redistributes it."
+)
 SCIFACT_LICENSE = (
     "SciFact (Wadden et al., 2020) via the BEIR benchmark (Thakur et al., 2021). The Hugging Face card for "
     "BeIR/scifact lists CC BY-SA 4.0 and the upstream allenai/scifact repository states CC BY-NC 2.0. "
@@ -141,28 +148,44 @@ SCIFACT_LICENSE = (
 )
 
 
+BEIR_LICENSES = {"scifact": SCIFACT_LICENSE, "nfcorpus": NFCORPUS_LICENSE}
+
+
+def _safe(ident: str) -> str:
+    """BEIR ids such as NFCorpus "MED-10" become file and document names as they are."""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", ident)
+
+
 def scifact(cache: Path | None = None, limit_docs: int | None = None):
+    return beir("scifact", cache, limit_docs)
+
+
+def beir(name: str, cache: Path | None = None, limit_docs: int | None = None):
+    """(sources, queries, qrels, zip sha256) for the test split of a BEIR dataset."""
+    if name not in BEIR_LICENSES:
+        raise ValueError(f"unsupported BEIR dataset {name!r}")
     cache = cache or Path(os.getenv("RECALLDB_DATA_CACHE", Path.home() / ".cache" / "recalldb"))
     cache.mkdir(parents=True, exist_ok=True)
-    path = cache / "scifact.zip"
+    path = cache / f"{name}.zip"
+    url = BEIR_URL.format(name=name)
     if not path.exists():
         if os.getenv("RECALLDB_ALLOW_DATASET_DOWNLOAD") != "1":
             raise SystemExit(
-                "SciFact is not cached. Set RECALLDB_ALLOW_DATASET_DOWNLOAD=1 to download it "
-                f"from {SCIFACT_URL} (license: see evaluation/datasets.py)."
+                f"{name} is not cached. Set RECALLDB_ALLOW_DATASET_DOWNLOAD=1 to download it "
+                f"from {url} (license: see evaluation/datasets.py)."
             )
-        with urllib.request.urlopen(SCIFACT_URL, timeout=120) as r:  # noqa: S310 - fixed https URL
+        with urllib.request.urlopen(url, timeout=300) as r:  # noqa: S310 - fixed https URL
             path.write_bytes(r.read())
     raw = path.read_bytes()
     sha = hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(io.BytesIO(raw)) as zf:
-        corpus = [json.loads(line) for line in zf.read("scifact/corpus.jsonl").decode().splitlines()]
+        corpus = [json.loads(line) for line in zf.read(f"{name}/corpus.jsonl").decode().splitlines()]
         queries = {
             json.loads(line)["_id"]: json.loads(line)["text"]
-            for line in zf.read("scifact/queries.jsonl").decode().splitlines()
+            for line in zf.read(f"{name}/queries.jsonl").decode().splitlines()
         }
         qrels: dict[str, dict[str, int]] = {}
-        for row in csv.DictReader(io.StringIO(zf.read("scifact/qrels/test.tsv").decode()), delimiter="\t"):
+        for row in csv.DictReader(io.StringIO(zf.read(f"{name}/qrels/test.tsv").decode()), delimiter="\t"):
             qrels.setdefault(row["query-id"], {})[row["corpus-id"]] = int(row["score"])
     if limit_docs:
         keep = {d for rel in qrels.values() for d in rel}
@@ -170,7 +193,9 @@ def scifact(cache: Path | None = None, limit_docs: int | None = None):
             : max(0, limit_docs - len(keep))
         ]
     sources = [
-        SourceFile(f"{c['_id']}.md", f"# {c['title']}\n{c['text']}\n".encode(), "markdown", f"d{c['_id']}", "v1")
+        SourceFile(
+            f"{_safe(c['_id'])}.md", f"# {c['title']}\n{c['text']}\n".encode(), "markdown", f"d{_safe(c['_id'])}", "v1"
+        )
         for c in corpus
     ]
     return sources, {q: queries[q] for q in qrels}, qrels, sha
