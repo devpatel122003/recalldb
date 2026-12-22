@@ -1,0 +1,17 @@
+{
+  "semantic_threshold": 0.2733,
+  "embedding_revision": "c9745ed1d9f207416be6d2e6f8de32d1f16199bf",
+  "mode": "hybrid",
+  "fit_on": "tune split of queries.json and evaluation/versioned_queries.json",
+  "tune_queries": 21,
+  "tune_unanswerable": 5,
+  "abstention_errors_at_threshold": 3,
+  "zero_error_interval": null,
+  "best_interval": [
+    0.1561,
+    0.3904
+  ],
+  "previous_fixed_threshold": 0.34,
+  "errors_at_previous_threshold": 3,
+  "fitted_utc": "2026-12-22T01:54:48Z"
+}
