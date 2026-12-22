@@ -145,6 +145,26 @@ def doc_versions(collection: str, doc: str) -> list[str]:
     return [r[0] for r in rows]
 
 
+def _doc_token_reader(collection: str):
+    """Token sets of each current document release, read once per (doc, version) per request."""
+    seen: dict[tuple[str, str], frozenset[str]] = {}
+
+    def read(doc: str, version: str) -> frozenset[str]:
+        if (doc, version) not in seen:
+            row = (
+                reader()
+                .execute(
+                    "select body from documents where collection=%s and doc=%s and version=%s and status='current'",
+                    (collection, doc, version),
+                )
+                .fetchone()
+            )
+            seen[(doc, version)] = frozenset(retrieval.tokens(row[0])) if row else frozenset()
+        return seen[(doc, version)]
+
+    return read
+
+
 def build_answer(q: Query, principal: str, threshold: float | None = None) -> dict:
     """`threshold` overrides the calibrated value; only the calibration script uses it."""
     t0 = time.perf_counter()
@@ -171,6 +191,7 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
         extra,
         doc_versions=lambda d: doc_versions(q.collection, d),
         version=q.version,
+        doc_tokens=_doc_token_reader(q.collection),
     )
     out["calibration"] = cal
     out["generation"] = result["generation"]

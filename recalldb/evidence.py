@@ -9,6 +9,12 @@ The threshold is fitted on the *tuning* split only (`evaluation/calibrate.py`)
 and stored per embedding revision in `calibration/`. Without a calibration file
 the original fixed value 0.34 is used and the response says `calibrated: false`.
 
+A single-release answer is also refused when a key term of the question appears in
+another release of the cited document but nowhere in the cited release ("release
+gap"): the question is about something that release does not have. Example: "dlq
+replay command" filtered to v1, where only dead-letter v2 mentions "replay". The
+rule needs the documents' full text (`doc_tokens`) and has no fitted parameter.
+
 A comparison ("changed", "between", "compare", "versus", "differ", or an explicit
 `versions` pair) must be supported by a passage from *each* requested release of
 the same document. If one side has no evidence the answer lists it under
@@ -46,6 +52,26 @@ def supports(hit: dict, query: str, threshold: float) -> bool:
         if terms and terms <= set(tokens(hit["body"])):
             return True
     return hit.get("semantic", -1.0) >= threshold
+
+
+VERSION_TOKEN_RE = re.compile(r"^v\d[\w.]*$")
+
+
+def content_terms(query: str) -> set[str]:
+    """Query tokens that name the subject: no stopwords, release names or comparison words."""
+    return {t for t in tokens(query) if not VERSION_TOKEN_RE.match(t) and not COMPARE_RE.fullmatch(t)}
+
+
+def release_gap(hit: dict, query: str, doc_tokens, doc_versions) -> dict | None:
+    """A query term that the hit's release lacks but another release of the same document has."""
+    here = doc_tokens(hit["doc"], hit["version"])
+    for term in sorted(content_terms(query)):
+        if term in here:
+            continue
+        for other in doc_versions(hit["doc"]):
+            if other != hit["version"] and term in doc_tokens(hit["doc"], other):
+                return {"term": term, "doc": hit["doc"], "version": hit["version"], "found_in": other}
+    return None
 
 
 def is_comparison(query: str) -> bool:
@@ -126,6 +152,7 @@ def answer(
     extra: dict[str, list[dict]] | None = None,
     doc_versions=None,
     version: str | None = None,
+    doc_tokens=None,
 ) -> dict:
     """Build the /answer payload.
 
@@ -142,9 +169,27 @@ def answer(
     comparison = bool(versions) or (is_comparison(query) and not version)
     base = {"comparison": comparison, "threshold": threshold, "missing": [], "conflicts": conflicts(ok)}
     if not comparison:
+        gaps = []
+        if doc_tokens and doc_versions:
+            kept = []
+            for h in ok:
+                gap = release_gap(h, query, doc_tokens, doc_versions)
+                # Once a term is known to belong to another release, a lower-ranked passage
+                # that lacks it (often from an unrelated document) is not evidence either.
+                if not gap and any(g["term"] not in doc_tokens(h["doc"], h["version"]) for g in gaps):
+                    continue
+                if gap:
+                    gaps.append(gap)
+                else:
+                    kept.append(h)
+            ok = kept
         if ok:
-            return dict(base, passages=[_payload(ok[0])], quotes=[quote(ok[0], query)])
-        return dict(base, passages=[], quotes=[], reason="Insufficient evidence")
+            return dict(base, passages=[_payload(ok[0])], quotes=[quote(ok[0], query)], release_gaps=gaps)
+        reason = "Insufficient evidence"
+        if gaps:
+            g = gaps[0]
+            reason += f": '{g['term']}' appears in {g['doc']} {g['found_in']} but not in {g['version']}"
+        return dict(base, passages=[], quotes=[], reason=reason, release_gaps=gaps)
     if not ok and not extra:
         return dict(base, passages=[], quotes=[], reason="Insufficient evidence", missing=versions or [])
     pool = list(ok)

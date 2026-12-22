@@ -121,3 +121,78 @@ def test_comparison_prefers_document_covering_both_releases():
     m2 = hit("m-v2-0", "metrics", "v2", "# m\nport 9464", semantic=0.8)
     a = evidence.answer("metrics port changed between releases", [faq, m1, m2], 0.34, versions=["v1", "v2"])
     assert [p["id"] for p in a["passages"]] == ["m-v1-0", "m-v2-0"]
+
+
+def _tokens_of(texts):
+    from recalldb.retrieval import tokens
+
+    return lambda d, v: frozenset(tokens(texts.get((d, v), "")))
+
+
+DLQ = {
+    ("dlq", "v1"): "# dlq dead letters\nFailed messages move to the dead-letter queue after 5 attempts.",
+    (
+        "dlq",
+        "v2",
+    ): "# dlq dead letters\nFailed messages move to the dead-letter queue. Use harbor dlq replay to resend.",
+}
+
+
+def test_release_gap_refuses_a_feature_that_only_another_release_has():
+    v1 = hit("dlq-v1-0", "dlq", "v1", DLQ[("dlq", "v1")], semantic=0.8)
+    a = evidence.answer(
+        "dlq replay command",
+        [v1],
+        0.34,
+        version="v1",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(DLQ),
+    )
+    assert a["passages"] == []
+    assert a["reason"] == "Insufficient evidence: 'replay' appears in dlq v2 but not in v1"
+
+
+def test_release_gap_keeps_answers_the_cited_release_supports():
+    v2 = hit("dlq-v2-0", "dlq", "v2", DLQ[("dlq", "v2")], semantic=0.8)
+    a = evidence.answer(
+        "dlq replay command",
+        [v2],
+        0.34,
+        version="v2",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(DLQ),
+    )
+    assert a["passages"][0]["id"] == "dlq-v2-0" and a["release_gaps"] == []
+
+
+def test_release_gap_ignores_terms_absent_from_every_release():
+    # "command" is in neither release: that says nothing about which release is right.
+    v1 = hit("dlq-v1-0", "dlq", "v1", DLQ[("dlq", "v1")], semantic=0.8)
+    a = evidence.answer(
+        "dead letter queue command",
+        [v1],
+        0.34,
+        version="v1",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(DLQ),
+    )
+    assert a["passages"]
+
+
+def test_release_gap_skips_comparisons_and_release_names():
+    assert evidence.content_terms("what changed in replay between v1 and v2") == {"replay"}
+
+
+def test_release_gap_also_refuses_unrelated_passages_without_the_term():
+    texts = {**DLQ, ("quotas", "v1"): "# quotas\nEach tenant may publish 1000 messages per second."}
+    v1 = hit("dlq-v1-0", "dlq", "v1", DLQ[("dlq", "v1")], semantic=0.8)
+    other = hit("quotas-v1-0", "quotas", "v1", texts[("quotas", "v1")], semantic=0.5)
+    a = evidence.answer(
+        "dlq replay command",
+        [v1, other],
+        0.34,
+        version="v1",
+        doc_versions=lambda d: ["v1", "v2"] if d == "dlq" else ["v1"],
+        doc_tokens=_tokens_of(texts),
+    )
+    assert a["passages"] == [] and "replay" in a["reason"]
