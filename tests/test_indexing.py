@@ -123,8 +123,8 @@ def test_identical_text_in_two_documents_gives_distinct_chunks(tmp_path, hash_en
     r = put(tmp_path, name, hash_encoder)
     assert r.chunks == 2 and r.embedded <= 1
     hits = retrieval.search(Query(query="identical body", collection=name, mode="hybrid"), "demo", hash_encoder)["hits"]
-    ids = [h["id"] for h in hits]
-    assert sorted(ids) == ["a-v1-0", "b-v1-0"] and len(ids) == len(set(ids))
+    # Identical text is listed once; the other document is named in `duplicates`.
+    assert [h["id"] for h in hits] == ["a-v1-0"] and hits[0]["duplicates"] == ["b-v1-0"]
 
 
 def test_concurrent_reindex_is_refused(hash_encoder, tmp_path):

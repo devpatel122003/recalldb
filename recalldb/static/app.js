@@ -108,6 +108,7 @@ function hitItem(h, rank, leg, query) {
     why.push(`${l === "text" ? "text search" : l} rank ${r} contributes 1/(60+${r}) = ${(1 / (60 + r)).toFixed(4)}`);
   }
   if (h.rerank !== undefined) why.push(`cross-encoder score ${h.rerank.toFixed(3)} decided the final order`);
+  if (h.duplicates && h.duplicates.length) why.push(`identical text also in ${h.duplicates.join(", ")} (listed once)`);
   const score = leg === "fused" ? `RRF ${Number(h.rrf).toFixed(4)}` : scoreText(h, leg) || `score ${Number(h.score).toFixed(3)}`;
   const fb = (verdict, label) => el("button", {
     type: "button", class: "quiet", "aria-pressed": "false", text: label,

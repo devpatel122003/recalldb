@@ -165,24 +165,31 @@ def doc_versions(collection: str, doc: str) -> list[str]:
     return [r[0] for r in rows]
 
 
-def _doc_token_reader(collection: str):
-    """Token sets of each current document release, read once per (doc, version) per request."""
-    seen: dict[tuple[str, str], frozenset[str]] = {}
+class _DocReader:
+    """Current text and token set of each document release, read once per request."""
 
-    def read(doc: str, version: str) -> frozenset[str]:
-        if (doc, version) not in seen:
+    def __init__(self, collection: str) -> None:
+        self.collection = collection
+        self.bodies: dict[tuple[str, str], str] = {}
+        self.token_sets: dict[tuple[str, str], frozenset[str]] = {}
+
+    def text(self, doc: str, version: str) -> str:
+        if (doc, version) not in self.bodies:
             row = (
                 reader()
                 .execute(
                     "select body from documents where collection=%s and doc=%s and version=%s and status='current'",
-                    (collection, doc, version),
+                    (self.collection, doc, version),
                 )
                 .fetchone()
             )
-            seen[(doc, version)] = frozenset(retrieval.tokens(row[0])) if row else frozenset()
-        return seen[(doc, version)]
+            self.bodies[(doc, version)] = row[0] if row else ""
+        return self.bodies[(doc, version)]
 
-    return read
+    def tokens(self, doc: str, version: str) -> frozenset[str]:
+        if (doc, version) not in self.token_sets:
+            self.token_sets[(doc, version)] = frozenset(retrieval.tokens(self.text(doc, version)))
+        return self.token_sets[(doc, version)]
 
 
 def build_answer(q: Query, principal: str, threshold: float | None = None) -> dict:
@@ -203,6 +210,7 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
         if len(wanted or []) <= 2:
             for v in wanted or []:
                 extra[v] = _run_search(q.model_copy(update={"version": v, "versions": None}), principal)["candidates"]
+    docs = _DocReader(q.collection)
     out = evidence.answer(
         q.query,
         result["candidates"],
@@ -211,7 +219,8 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
         extra,
         doc_versions=lambda d: doc_versions(q.collection, d),
         version=q.version,
-        doc_tokens=_doc_token_reader(q.collection),
+        doc_tokens=docs.tokens,
+        doc_text=docs.text,
     )
     out["calibration"] = cal
     out["generation"] = result["generation"]

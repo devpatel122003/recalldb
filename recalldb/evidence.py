@@ -78,15 +78,26 @@ def is_comparison(query: str) -> bool:
     return bool(COMPARE_RE.search(query))
 
 
-def quote(hit: dict, query: str) -> dict:
-    """Best-overlapping sentence of the passage, with absolute source offsets."""
+def _norm(text: str) -> str:
+    """Text with release names removed, to tell changed passages from shared boilerplate."""
+    return " ".join(t for t in re.findall(r"[a-z0-9_.]+", text.lower()) if not VERSION_TOKEN_RE.match(t))
+
+
+def quote(hit: dict, query: str, avoid: frozenset[str] = frozenset()) -> dict:
+    """Best-overlapping sentence of the passage, with absolute source offsets.
+
+    Markdown heading lines are skipped unless nothing else is left. In a comparison,
+    `avoid` holds the other release's sentences (normalised), and a sentence that
+    changed between the releases is preferred to one they share."""
     terms = set(tokens(query))
     best, best_score = None, -1.0
     for m in SENTENCE_RE.finditer(hit["body"]):
         s = m.group(0)
         if not s.strip():
             continue
-        score = len(terms & set(tokens(s))) + 0.1 * bool(re.search(r"\d", s))
+        heading = s.lstrip().startswith("#")
+        changed = bool(avoid) and _norm(s) not in avoid
+        score = len(terms & set(tokens(s))) + 0.1 * bool(re.search(r"\d", s)) + 5.0 * changed - 10.0 * heading
         if score > best_score:
             best, best_score = m, score
     start = hit["char_start"] + (best.start() if best else 0)
@@ -153,6 +164,7 @@ def answer(
     doc_versions=None,
     version: str | None = None,
     doc_tokens=None,
+    doc_text=None,
 ) -> dict:
     """Build the /answer payload.
 
@@ -222,13 +234,28 @@ def answer(
                 missing=["(no other version)"],
                 reason=f"Insufficient evidence: only {', '.join(wanted)} of {doc} exists",
             )
+    # Per release, prefer the best-ranked passage whose text is not shared with the other
+    # release: identical overview or troubleshooting sections say nothing about a change.
+    same_doc = [h for h in pool if h["doc"] == doc and h["version"] in wanted]
     chosen: dict[str, dict] = {}
-    for h in pool:
-        if h["doc"] == doc and h["version"] in wanted and h["version"] not in chosen:
-            chosen[h["version"]] = h
+    for v in wanted:
+        mine = [h for h in same_doc if h["version"] == v]
+        if doc_text:
+            # Shared means the passage's text occurs in the other release's full document.
+            other_text = " ".join(_norm(doc_text(doc, o)) for o in wanted if o != v)
+            changed = [h for h in mine if _norm(h["body"]) not in other_text]
+        else:
+            others = {_norm(h["body"]) for h in same_doc if h["version"] != v}
+            changed = [h for h in mine if _norm(h["body"]) not in others]
+        if changed or mine:
+            chosen[v] = (changed or mine)[0]
     missing = [v for v in wanted if v not in chosen]
     found = [chosen[v] for v in wanted if v in chosen]
-    quotes = [quote(h, query) for h in found]
+
+    def sentences(h: dict) -> frozenset[str]:
+        return frozenset(_norm(m.group(0)) for m in SENTENCE_RE.finditer(h["body"]) if m.group(0).strip())
+
+    quotes = [quote(h, query, frozenset().union(*(sentences(o) for o in found if o is not h))) for h in found]
     if missing:
         return dict(
             base,

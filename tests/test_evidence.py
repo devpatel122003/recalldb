@@ -211,3 +211,23 @@ def test_release_gap_refuses_a_higher_ranked_unrelated_passage():
         doc_tokens=_tokens_of(texts),
     )
     assert a["passages"] == [] and "replay" in a["reason"]
+
+
+def test_comparison_cites_the_changed_passage_not_shared_boilerplate():
+    ov1 = hit("m-v1-0", "metrics", "v1", "# Harbor metrics (v1)\nSettings are read at startup.", semantic=0.9)
+    ov2 = hit("m-v2-0", "metrics", "v2", "# Harbor metrics (v2)\nSettings are read at startup.", semantic=0.9)
+    p1 = hit(
+        "m-v1-1", "metrics", "v1", "## Endpoint\nMetrics are served on port 9100. Scrape every 15 s.", semantic=0.6
+    )
+    p2 = hit(
+        "m-v2-1", "metrics", "v2", "## Endpoint\nMetrics are served on port 9464. Scrape every 15 s.", semantic=0.6
+    )
+    a = evidence.answer("metrics port changed", [ov1, ov2, p1, p2], 0.34, versions=["v1", "v2"])
+    assert [p["id"] for p in a["passages"]] == ["m-v1-1", "m-v2-1"]
+    # the quote is the sentence that changed, not the heading or the shared sentence
+    assert [q["text"] for q in a["quotes"]] == ["Metrics are served on port 9100.", "Metrics are served on port 9464."]
+
+
+def test_quote_skips_heading_lines():
+    h = hit("r-v1-2", "groups", "v1", "## Rebalancing\nRebalancing stops every consumer.", semantic=0.8)
+    assert evidence.quote(h, "rebalancing")["text"] == "Rebalancing stops every consumer."

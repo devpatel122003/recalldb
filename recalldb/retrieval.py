@@ -241,6 +241,32 @@ def _bm25_index(collection: str, generation: int) -> BM25:
 # --- legs ----------------------------------------------------------------------------
 
 
+# Over-fetch factor for collapsing: shared boilerplate (the same troubleshooting
+# paragraph in every page) can tie for dozens of top slots and push the passage
+# that answers the question out of the candidate list.
+COLLAPSE_OVERFETCH = 4
+
+
+def _collapse(rows: list[tuple[dict, float]], limit: int) -> list[tuple[dict, float]]:
+    """Keep the best-ranked of passages with identical text, then cut to `limit`.
+
+    The ids of the passages folded into a kept one are listed in its `duplicates`
+    field, so a result never hides that the same text exists in another document."""
+    kept: dict[str, dict] = {}
+    out: list[tuple[dict, float]] = []
+    for row, score in rows:
+        first = kept.get(row["body"])
+        if first is not None:
+            first.setdefault("duplicates", []).append(row["id"])
+            continue
+        if len(out) == limit:
+            continue  # keep scanning only to collect duplicates of kept passages
+        row = dict(row)
+        kept[row["body"]] = row
+        out.append((row, score))
+    return out
+
+
 def _version_clause(q: Query) -> tuple[str, list]:
     return (" and version=%s", [q.version]) if q.version else ("", [])
 
@@ -253,11 +279,11 @@ def _text_leg(q: Query, gen: int) -> list[tuple[dict, float]]:
             f"select {COLUMNS}, ts_rank(to_tsvector('english',body), plainto_tsquery('english',%s)) as score "
             f"from chunks where collection=%s and generation=%s{vclause} "
             "and to_tsvector('english',body) @@ plainto_tsquery('english',%s) order by score desc, id limit %s",
-            [q.query, q.collection, gen, *vparams, q.query, q.candidates],
+            [q.query, q.collection, gen, *vparams, q.query, q.candidates * COLLAPSE_OVERFETCH],
         )
         .fetchall()
     )
-    return [(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows]
+    return _collapse([(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows], q.candidates)
 
 
 def _bm25_leg(q: Query, gen: int, notes: list[str]) -> list[tuple[dict, float]]:
@@ -272,8 +298,8 @@ def _bm25_leg(q: Query, gen: int, notes: list[str]) -> list[tuple[dict, float]]:
             notes.append("expanded with: " + ", ".join(sorted(extra)))
             weights.update(extra)
             scores = idx.score(weights, q.version)
-    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[: q.candidates]
-    return [(dict(zip(KEYS, idx.rows[k], strict=True)), s) for k, s in ranked]
+    ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[: q.candidates * COLLAPSE_OVERFETCH]
+    return _collapse([(dict(zip(KEYS, idx.rows[k], strict=True)), s) for k, s in ranked], q.candidates)
 
 
 def query_vector(text: str, encoder: Encoder) -> np.ndarray:
@@ -292,11 +318,11 @@ def _semantic_leg(q: Query, gen: int, vec: np.ndarray) -> list[tuple[dict, float
         .execute(
             f"select {COLUMNS}, 1 - (embedding <=> %s) as score from chunks "
             f"where collection=%s and generation=%s{vclause} order by embedding <=> %s, id limit %s",
-            [vec, q.collection, gen, *vparams, vec, q.candidates],
+            [vec, q.collection, gen, *vparams, vec, q.candidates * COLLAPSE_OVERFETCH],
         )
         .fetchall()
     )
-    return [(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows]
+    return _collapse([(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows], q.candidates)
 
 
 # --- public API --------------------------------------------------------------------
@@ -354,6 +380,9 @@ def search(q: Query, principal: str, encoder: Encoder | None = None) -> dict:
             )
             h[leg] = score
             h["ranks"][leg] = rank
+            for dup in row.get("duplicates", []):
+                if dup not in h.setdefault("duplicates", []):
+                    h["duplicates"].append(dup)
     fused = [dict(hits[i], rrf=scores[i]) for i in sorted(scores, key=lambda i: (-scores[i], i))]
     t = lap("fuse_ms", t)
     if q.rerank and fused:
@@ -403,5 +432,6 @@ def public_hit(h: dict) -> dict:
         "source",
         "generation",
         "ranks",
+        "duplicates",
     )
     return {k: h[k] for k in keep if k in h}

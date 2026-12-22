@@ -109,3 +109,20 @@ def test_reranker_bounded_to_depth(manual, hash_encoder, monkeypatch):
     head = out["hits"][:4]
     assert [h["rerank"] for h in head] == sorted((h["rerank"] for h in head), reverse=True)
     assert all("rerank" not in h for h in out["hits"][4:])
+
+
+def test_identical_boilerplate_does_not_crowd_out_the_answer(tmp_path, hash_encoder):
+    """Twelve pages share one paragraph; with candidates=5 the distinct passage must still rank."""
+    shared = "## Troubleshooting\nCompare settings between releases with the config dump command."
+    docs = {f"page{i}-v1.md": f"# page {i}\n\n{shared}" for i in range(12)}
+    docs["metrics-v1.md"] = "# metrics\n\n## Endpoint\nMetrics port 9100; compare releases for changes."
+    write_docs(tmp_path, docs)
+    name = unique("boiler")
+    indexing.ingest(name, read_folder(tmp_path, config.Limits()), hash_encoder, grant=["demo"])
+    for mode in ("semantic", "text", "bm25"):
+        out = retrieval.search(
+            Query(query="compare releases changes", collection=name, mode=mode, candidates=5), "demo", hash_encoder
+        )
+        bodies = [h["body"] for h in out["candidates"]]
+        assert len(bodies) == len(set(bodies)), mode  # identical text appears once
+        assert any("9100" in b for b in bodies), mode
