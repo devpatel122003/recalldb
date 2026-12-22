@@ -15,6 +15,8 @@ Query kinds
 
 A third split, "fresh", holds families written after the held-out results were
 known and committed before the grounded-evidence rule was written; see BENCHMARKS.md.
+A fourth split, "probe", was committed before any rule for questions about things
+the corpus never mentions, and is meant to be measured once after that rule.
 
 Families are split into tuning and held-out by family, never by query, so near
 duplicate wording cannot leak from tuning into evaluation. Run from the repo root:
@@ -507,10 +509,119 @@ FAMILIES: list[dict] = [
             ("none", "is there a Rust client", None, [], None),
         ],
     },
+    # --- "probe" families: written before any rule for questions about things the corpus
+    # never mentions. Committed before that rule's code, measured once after it.
+    {
+        "doc": "backup-restore",
+        "sections": {
+            "v1": {
+                "Snapshots": "Run `harbor snapshot create` to copy every partition to the snapshot directory. "
+                "Snapshots are full copies; there are no incremental snapshots.",
+                "Restore": "Stop the node, then run `harbor snapshot restore <name>`. A restore replaces all local data.",
+            },
+            "v2": {
+                "Snapshots": "Run `harbor snapshot create` to copy every partition to the snapshot directory. "
+                "Pass --incremental to copy only segments written since the previous snapshot.",
+                "Restore": "Stop the node, then run `harbor snapshot restore <name>`. A restore replaces all local data.",
+            },
+        },
+        "queries": [
+            ("version", "how do I take a backup of a node", "v1", [("v1", "harbor snapshot create")], None),
+            ("version", "only copy what changed since the last snapshot", "v2", [("v2", "--incremental")], None),
+            ("wrong", "incremental snapshot flag", "v1", [], None),
+            ("none", "can snapshots be uploaded to Google Cloud Storage", None, [], None),
+            ("none", "how do I restore a single topic from a snapshot", None, [], None),
+        ],
+    },
+    {
+        "doc": "topic-acl",
+        "sections": {
+            "v1": {
+                "Permissions": "Grant access with `harbor acl add <principal> <topic> read|write`. "
+                "Wildcards are not allowed in topic names."
+            },
+            "v2": {
+                "Permissions": "Grant access with `harbor acl add <principal> <topic> read|write`. "
+                "A topic name may end in * to match every topic with that prefix."
+            },
+        },
+        "queries": [
+            ("version", "give a user write permission on a topic", "v1", [("v1", "harbor acl add")], None),
+            ("version", "prefix wildcard in topic access rules", "v2", [("v2", "may end in *")], None),
+            ("none", "does Harbor support LDAP group sync", None, [], None),
+            ("none", "how do I list which principals can read a topic", None, [], None),
+        ],
+    },
+    {
+        "doc": "rebalancing",
+        "sections": {
+            "v1": {
+                "Partition moves": "After adding a broker, run `harbor rebalance start`. Moves are throttled to "
+                "HARBOR_REBALANCE_MBPS, default 50 megabytes per second."
+            },
+            "v2": {
+                "Partition moves": "After adding a broker, run `harbor rebalance start`. Moves are throttled to "
+                "HARBOR_REBALANCE_MBPS, default 100 megabytes per second. Run `harbor rebalance pause` to stop "
+                "moves without losing progress."
+            },
+        },
+        "queries": [
+            ("version", "default throttle for moving partitions to a new broker", "v1", [("v1", "default 50")], None),
+            ("version", "pause a rebalance", "v2", [("v2", "harbor rebalance pause")], None),
+            ("wrong", "pause a rebalance", "v1", [], None),
+            ("none", "how are partitions spread across racks", None, [], None),
+        ],
+    },
+    {
+        "doc": "encryption-at-rest",
+        "sections": {
+            "v1": {
+                "Disk encryption": "Set HARBOR_DISK_KEY_FILE to a 32-byte key file to encrypt segment files "
+                "with AES-256-GCM. The key is read once at startup."
+            },
+            "v2": {
+                "Disk encryption": "Set HARBOR_DISK_KEY_FILE to a 32-byte key file to encrypt segment files "
+                "with AES-256-GCM. Send SIGHUP to reload the key without a restart."
+            },
+        },
+        "queries": [
+            ("version", "which cipher encrypts data on disk", "v1", [("v1", "AES-256-GCM")], None),
+            ("version", "change the disk key without restarting", "v2", [("v2", "SIGHUP")], None),
+            ("none", "can the disk key be stored in AWS KMS", None, [], None),
+            ("none", "is data in memory encrypted", None, [], None),
+        ],
+    },
+    {
+        "doc": "upgrades",
+        "sections": {
+            "v1": {
+                "Rolling upgrade": "Upgrade one broker at a time and wait until `harbor status` reports every "
+                "partition in sync before moving to the next."
+            },
+            "v2": {
+                "Rolling upgrade": "Upgrade one broker at a time and wait until `harbor status` reports every "
+                "partition in sync before moving to the next. Downgrades to v1 are not supported once v2 "
+                "has written data."
+            },
+        },
+        "queries": [
+            ("version", "upgrade the cluster without downtime", "v1", [("v1", "one broker at a time")], None),
+            (
+                "version",
+                "can I go back to the previous release after upgrading",
+                "v2",
+                [("v2", "Downgrades to v1 are not supported")],
+                None,
+            ),
+            ("none", "how long does an upgrade of a 10 broker cluster take", None, [], None),
+            ("none", "which Linux distributions are supported", None, [], None),
+        ],
+    },
 ]
 
 TUNE_FAMILIES = {"retry-policy", "error-codes", "tls", "auth-tokens"}
 FRESH_FAMILIES = {"consumer-groups", "schema-registry", "storage-tiering", "audit-log", "replication", "client-sdk"}
+PROBE_FAMILIES = {"backup-restore", "topic-acl", "rebalancing", "encryption-at-rest", "upgrades"}
 
 
 def render(doc: str, version: str, sections: dict[str, str]) -> str:
@@ -534,7 +645,10 @@ def main() -> None:
             (OUT / f"{fam['doc']}-{version}.md").write_text(text)
     rows = []
     for fam in FAMILIES:
-        split = "tune" if fam["doc"] in TUNE_FAMILIES else "fresh" if fam["doc"] in FRESH_FAMILIES else "held"
+        split = "held"
+        for name, members in (("tune", TUNE_FAMILIES), ("fresh", FRESH_FAMILIES), ("probe", PROBE_FAMILIES)):
+            if fam["doc"] in members:
+                split = name
         for kind, query, version, judged, pair in fam["queries"]:
             units = []
             for v, quote in judged:
@@ -556,7 +670,7 @@ def main() -> None:
             )
     random.shuffle(rows)  # fixed seed: order is stable but not grouped by family
     QUERIES.write_text(json.dumps(rows, indent=1) + "\n")
-    count = {k: sum(r["split"] == k for r in rows) for k in ("tune", "held", "fresh")}
+    count = {k: sum(r["split"] == k for r in rows) for k in ("tune", "held", "fresh", "probe")}
     print(f"{len(texts)} documents, {len(rows)} queries {count}")
 
 
