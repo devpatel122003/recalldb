@@ -17,6 +17,8 @@ A third split, "fresh", holds families written after the held-out results were
 known and committed before the grounded-evidence rule was written; see BENCHMARKS.md.
 A fourth split, "probe", was committed before any rule for questions about things
 the corpus never mentions, and is meant to be measured once after that rule.
+A fifth split, "probe2", was committed before the wording-variant fix to the
+release-gap rule and before any answerability model was tried.
 
 Families are split into tuning and held-out by family, never by query, so near
 duplicate wording cannot leak from tuning into evaluation. Run from the repo root:
@@ -617,11 +619,123 @@ FAMILIES: list[dict] = [
             ("none", "which Linux distributions are supported", None, [], None),
         ],
     },
+    # --- "probe2" families: written before the wording-variant fix to the release-gap rule
+    # and before any answerability model was tried. Committed first, measured once after.
+    {
+        "doc": "connection-pool",
+        "sections": {
+            "v1": {
+                "Pool size": "Each broker keeps at most HARBOR_POOL_MAX client connections, default 500. "
+                "Connections idle for 10 minutes are closed."
+            },
+            "v2": {
+                "Pool size": "Each broker keeps at most HARBOR_POOL_MAX client conns, default 2000. "
+                "Conns idle for 10 minutes are closed."
+            },
+        },
+        "queries": [
+            ("version", "maximum client connections per broker", "v2", [("v2", "default 2000")], None),
+            ("version", "how long can a connection sit idle", "v1", [("v1", "idle for 10 minutes")], None),
+            ("version", "how long can a connection sit idle", "v2", [("v2", "idle for 10 minutes")], None),
+            ("none", "does the pool support TLS session resumption", None, [], None),
+            ("none", "how are connections load balanced across brokers", None, [], None),
+        ],
+    },
+    {
+        "doc": "message-ttl",
+        "sections": {
+            "v1": {
+                "Expiry": "A message with the ttl header set is dropped once it is older than that many seconds. "
+                "Expired messages are not counted in topic metrics."
+            },
+            "v2": {
+                "Expiry": "A message with the time-to-live header set is dropped once it is older than that many "
+                "seconds. Expired messages are counted in harbor_expired_total."
+            },
+        },
+        "queries": [
+            (
+                "version",
+                "what happens to a message after its time-to-live",
+                "v1",
+                [("v1", "is dropped once it is older")],
+                None,
+            ),
+            ("version", "metric for expired messages", "v2", [("v2", "harbor_expired_total")], None),
+            ("wrong", "harbor_expired_total", "v1", [], None),
+            ("none", "can an expired message be sent to the dead letter queue", None, [], None),
+        ],
+    },
+    {
+        "doc": "health-checks",
+        "sections": {
+            "v1": {
+                "Endpoints": "GET /health returns 200 when the broker accepts writes. "
+                "Load balancers should poll it every 5 seconds."
+            },
+            "v2": {
+                "Endpoints": "GET /health returns 200 when the broker accepts writes. GET /ready returns 200 only "
+                "after every assigned partition has caught up."
+            },
+        },
+        "queries": [
+            ("version", "how do I know a broker can take writes", "v1", [("v1", "GET /health returns 200")], None),
+            ("version", "readiness endpoint", "v2", [("v2", "GET /ready")], None),
+            ("wrong", "readiness endpoint", "v1", [], None),
+            ("none", "does the health endpoint report disk usage", None, [], None),
+            ("none", "how do I configure a Kubernetes liveness probe", None, [], None),
+        ],
+    },
+    {
+        "doc": "log-shipping",
+        "sections": {
+            "v1": {
+                "Broker logs": "Set HARBOR_LOG_FORMAT=json to write one JSON object per line. "
+                "Logs rotate at 100 MB and 5 files are kept."
+            },
+            "v2": {
+                "Broker logs": "Set HARBOR_LOG_FORMAT=json to write one JSON object per line. "
+                "Logs rotate at 100 MB and 10 files are kept."
+            },
+        },
+        "queries": [
+            ("version", "structured log output", "v1", [("v1", "HARBOR_LOG_FORMAT=json")], None),
+            ("version", "how many old log files are kept", "v2", [("v2", "10 files are kept")], None),
+            ("none", "can logs be sent directly to Elasticsearch", None, [], None),
+            ("none", "how do I change the log level at runtime", None, [], None),
+        ],
+    },
+    {
+        "doc": "batch-publish",
+        "sections": {
+            "v1": {
+                "Batching": "Producers group messages into batches of up to HARBOR_BATCH_BYTES, default 64 KB. "
+                "A batch is sent after 5 ms even if it is not full."
+            },
+            "v2": {
+                "Batching": "Producers group msgs into batches of up to HARBOR_BATCH_BYTES, default 256 KB. "
+                "A batch is sent after 5 ms even if it is not full."
+            },
+        },
+        "queries": [
+            ("version", "how big can a batch of messages get", "v2", [("v2", "default 256 KB")], None),
+            (
+                "version",
+                "how long does a producer wait before sending a partial batch",
+                "v1",
+                [("v1", "after 5 ms")],
+                None,
+            ),
+            ("none", "are batches compressed before sending", None, [], None),
+            ("none", "what is the maximum size of a single message", None, [], None),
+        ],
+    },
 ]
 
 TUNE_FAMILIES = {"retry-policy", "error-codes", "tls", "auth-tokens"}
 FRESH_FAMILIES = {"consumer-groups", "schema-registry", "storage-tiering", "audit-log", "replication", "client-sdk"}
 PROBE_FAMILIES = {"backup-restore", "topic-acl", "rebalancing", "encryption-at-rest", "upgrades"}
+PROBE2_FAMILIES = {"connection-pool", "message-ttl", "health-checks", "log-shipping", "batch-publish"}
 
 
 def render(doc: str, version: str, sections: dict[str, str]) -> str:
@@ -646,7 +760,12 @@ def main() -> None:
     rows = []
     for fam in FAMILIES:
         split = "held"
-        for name, members in (("tune", TUNE_FAMILIES), ("fresh", FRESH_FAMILIES), ("probe", PROBE_FAMILIES)):
+        for name, members in (
+            ("tune", TUNE_FAMILIES),
+            ("fresh", FRESH_FAMILIES),
+            ("probe", PROBE_FAMILIES),
+            ("probe2", PROBE2_FAMILIES),
+        ):
             if fam["doc"] in members:
                 split = name
         for kind, query, version, judged, pair in fam["queries"]:
@@ -670,7 +789,7 @@ def main() -> None:
             )
     random.shuffle(rows)  # fixed seed: order is stable but not grouped by family
     QUERIES.write_text(json.dumps(rows, indent=1) + "\n")
-    count = {k: sum(r["split"] == k for r in rows) for k in ("tune", "held", "fresh", "probe")}
+    count = {k: sum(r["split"] == k for r in rows) for k in ("tune", "held", "fresh", "probe", "probe2")}
     print(f"{len(texts)} documents, {len(rows)} queries {count}")
 
 
