@@ -128,6 +128,12 @@ def answer(query: str, candidates: list[dict], threshold: float, versions: list[
         return dict(base, passages=[], quotes=[], reason="Insufficient evidence", missing=versions or [])
     doc = pool[0]["doc"]
     if versions:
+        # Prefer the highest-ranked document that has evidence for every requested
+        # release (a near-duplicate copy of one release must not block the comparison).
+        for h in pool:
+            if set(versions) <= {x["version"] for x in pool if x["doc"] == h["doc"]}:
+                doc = h["doc"]
+                break
         wanted = list(versions)
     else:
         wanted = sorted(doc_versions(doc)) if doc_versions else sorted({h["version"] for h in pool if h["doc"] == doc})

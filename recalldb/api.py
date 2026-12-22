@@ -16,7 +16,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query as Q, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
@@ -82,10 +82,13 @@ def doc_versions(collection: str, doc: str) -> list[str]:
     return [r[0] for r in rows]
 
 
-def build_answer(q: Query, principal: str) -> dict:
+def build_answer(q: Query, principal: str, threshold: float | None = None) -> dict:
+    """`threshold` overrides the calibrated value; only the calibration script uses it."""
     t0 = time.perf_counter()
     result = _run_search(q, principal)
     cal = evidence.load_calibration(encoder().revision)
+    if threshold is not None:
+        cal = dict(cal, semantic_threshold=threshold, override=True)
     threshold = cal["semantic_threshold"]
     extra: dict[str, list[dict]] = {}
     comparison = bool(q.versions) or evidence.is_comparison(q.query)
@@ -167,7 +170,8 @@ def api_source(collection: str, ident: str, d: str | None = None, x_principal: s
         (collection, hit["doc"], hit["version"], hit["revision"]),
     ).fetchone()
     body, source_name, parser = doc
-    assert body[hit["char_start"] : hit["char_end"]] == hit["body"], "chunk offsets drifted from document text"
+    if body[hit["char_start"] : hit["char_end"]] != hit["body"]:
+        raise HTTPException(500, "chunk offsets do not match the stored document text")
     return {
         "status": "stale" if hit["stale"] else "current",
         "collection": collection,
@@ -390,4 +394,4 @@ def home() -> FileResponse:
 
 
 # Re-exported for the compatibility shim in app.py.
-__all__ = ["Q", "Query", "app", "build_answer", "use_encoder"]
+__all__ = ["Query", "app", "build_answer", "use_encoder"]

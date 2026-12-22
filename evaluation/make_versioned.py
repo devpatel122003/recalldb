@@ -1,0 +1,270 @@
+"""Generate the version-aware test set: fixtures/versioned/*.md and evaluation/versioned_queries.json.
+
+The documents describe a fictional message broker ("Harbor"). They were written
+for this repository; no real product documentation is copied. Each family is one
+document that exists in two or three releases with mostly identical text, so the
+set stresses near-duplicates and version filters rather than topic matching.
+
+Query kinds
+  identifier   exact config keys, flags, error codes
+  paraphrase   the same fact asked without the key words
+  version      a fact that differs by release, asked for one release
+  compare      what changed between two releases (needs both)
+  wrong        asks for a release where the fact does not exist -> must abstain
+  none         nothing in the corpus answers it -> must abstain
+
+Families are split into tuning and held-out by family, never by query, so near
+duplicate wording cannot leak from tuning into evaluation. Run from the repo root:
+    python -m evaluation.make_versioned
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "fixtures" / "versioned"
+QUERIES = ROOT / "evaluation" / "versioned_queries.json"
+SEED = 20261222
+
+BOILER = {
+    "Overview": "This page belongs to the Harbor broker operations guide. Settings are read at startup from harbor.toml "
+    "or from environment variables with the HARBOR_ prefix. Restart every node after changing them.",
+    "Troubleshooting": "If a node logs a configuration warning, compare its effective settings with `harbor config dump` "
+    "and check that every node in the cluster runs the same release.",
+}
+
+# family: {version: {section: text}}, queries: list of (kind, query, version filter, [(version, quote)], versions pair)
+FAMILIES: list[dict] = [
+    {
+        "doc": "retry-policy",
+        "sections": {
+            "v1": {"Client retries": "HARBOR_RETRY_MAX sets how many times a producer resends a publish that failed "
+                   "with a transient error. The default is 3. Each attempt waits a fixed 200 ms backoff."},
+            "v2": {"Client retries": "HARBOR_RETRY_MAX sets how many times a producer resends a publish that failed "
+                   "with a transient error. The default is 6. Backoff is exponential, starting at 100 ms and doubling "
+                   "up to 3.2 s."},
+        },
+        "queries": [
+            ("identifier", "HARBOR_RETRY_MAX default", "v2", [("v2", "The default is 6.")], None),
+            ("paraphrase", "how many times does a producer try again after a temporary publish failure", "v1",
+             [("v1", "The default is 3.")], None),
+            ("compare", "what changed in retry backoff between v1 and v2", None,
+             [("v1", "fixed 200 ms backoff"), ("v2", "Backoff is exponential")], ["v1", "v2"]),
+        ],
+    },
+    {
+        "doc": "error-codes",
+        "sections": {
+            "v1": {"Lease errors": "E4012 means the consumer lease expired before the message was acknowledged. "
+                   "The broker redelivers the message to another consumer.",
+                   "Quota errors": "E4290 means the tenant exceeded its publish quota for the current second."},
+            "v2": {"Lease errors": "E4012 means the consumer lease expired before the message was acknowledged. "
+                   "Since v2 the broker also emits E4013 when a lease is revoked by an operator.",
+                   "Quota errors": "E4290 means the tenant exceeded its publish quota for the current second."},
+        },
+        "queries": [
+            ("identifier", "E4013", "v2", [("v2", "E4013 when a lease is revoked by an operator")], None),
+            ("wrong", "what does E4013 mean", "v1", [], None),
+            ("identifier", "E4290 quota", "v1", [("v1", "E4290 means the tenant exceeded its publish quota")], None),
+        ],
+    },
+    {
+        "doc": "tls",
+        "sections": {
+            "v1": {"Transport security": "Enable TLS with tls_enabled = true and point tls_cert_file at a PEM bundle. "
+                   "Clients verify the server certificate only."},
+            "v2": {"Transport security": "Enable TLS with tls_enabled = true and point tls_cert_file at a PEM bundle. "
+                   "Clients verify the server certificate only.",
+                   "Mutual TLS": "Set tls_client_auth = \"require\" to make every client present a certificate signed "
+                   "by tls_client_ca_file."},
+        },
+        "queries": [
+            ("paraphrase", "how do I force clients to present their own certificates", "v2",
+             [("v2", "tls_client_auth = \"require\"")], None),
+            ("wrong", "configure mutual TLS client certificates", "v1", [], None),
+            ("none", "how do I rotate the TLS certificate without a restart", None, [], None),
+        ],
+    },
+    {
+        "doc": "ack-modes",
+        "sections": {
+            "v1": {"Acknowledgements": "Consumers acknowledge each message individually. The --legacy-ack flag "
+                   "restores batch acknowledgement from release 0.9."},
+            "v2": {"Acknowledgements": "Consumers acknowledge each message individually or with ack_batch_size up "
+                   "to 256 messages. The --legacy-ack flag was removed."},
+        },
+        "queries": [
+            ("identifier", "--legacy-ack", "v1", [("v1", "The --legacy-ack flag restores batch acknowledgement")], None),
+            ("version", "maximum number of messages in one acknowledgement batch", "v2",
+             [("v2", "ack_batch_size up to 256 messages")], None),
+            ("compare", "compare --legacy-ack between v1 and v2", None,
+             [("v1", "The --legacy-ack flag restores"), ("v2", "The --legacy-ack flag was removed.")], ["v1", "v2"]),
+        ],
+    },
+    {
+        "doc": "metrics",
+        "sections": {
+            "v1": {"Metrics endpoint": "Prometheus metrics are served on port 9100 at /metrics. Scrape every 15 seconds."},
+            "v2": {"Metrics endpoint": "Prometheus metrics are served on port 9464 at /metrics. Scrape every 15 seconds."},
+        },
+        "queries": [
+            ("version", "which port serves metrics", "v2", [("v2", "port 9464")], None),
+            # The FAQ copy states the same v1 fact, so it is also a correct citation.
+            ("version", "which port serves metrics", "v1", [("v1", "port 9100"), ("v1@metrics-faq", "port 9100")],
+             None),
+            ("compare", "metrics port changed between releases", None, [("v1", "port 9100"), ("v2", "port 9464")],
+             ["v1", "v2"]),
+        ],
+    },
+    {
+        "doc": "metrics-faq",
+        "sections": {
+            "v1": {"Metrics endpoint": "Prometheus metrics are served on port 9100 at /metrics. This FAQ copy is kept "
+                   "for operators upgrading from release 0.9."},
+        },
+        "queries": [
+            ("paraphrase", "where do operators upgrading from 0.9 find the metrics copy", "v1",
+             [("v1", "This FAQ copy is kept")], None),
+        ],
+    },
+    {
+        "doc": "retention",
+        "sections": {
+            "v1": {"Message retention": "Acknowledged messages are deleted after retention_hours = 24. Unacknowledged "
+                   "messages are kept until their lease policy gives up."},
+            "v2": {"Message retention": "Acknowledged messages are deleted after retention_hours = 72. Unacknowledged "
+                   "messages are kept until their lease policy gives up.",
+                   "Tiered storage": "With tiered_storage = true, segments older than 6 hours move to object storage."},
+            "v3": {"Message retention": "Acknowledged messages are deleted after retention_hours = 72. Unacknowledged "
+                   "messages move to the dead-letter queue after 14 days.",
+                   "Tiered storage": "With tiered_storage = true, segments older than 2 hours move to object storage."},
+        },
+        "queries": [
+            ("version", "how long are acknowledged messages kept", "v1", [("v1", "retention_hours = 24")], None),
+            ("paraphrase", "after what age do segments go to object storage", "v3",
+             [("v3", "segments older than 2 hours move to object storage")], None),
+            ("wrong", "tiered storage segment age", "v1", [], None),
+            ("compare", "compare tiered storage between v2 and v3", None,
+             [("v2", "segments older than 6 hours"), ("v3", "segments older than 2 hours")], ["v2", "v3"]),
+        ],
+    },
+    {
+        "doc": "auth-tokens",
+        "sections": {
+            "v1": {"Access tokens": "Tokens issued by harbor auth issue are valid for 12 hours. Refresh before expiry "
+                   "with harbor auth refresh."},
+            "v2": {"Access tokens": "Tokens issued by harbor auth issue are valid for 1 hour. Refresh before expiry "
+                   "with harbor auth refresh. Service accounts may request up to 24 hours with --ttl."},
+        },
+        "queries": [
+            ("paraphrase", "how long does a login credential stay valid", "v1", [("v1", "valid for 12 hours")], None),
+            ("identifier", "--ttl service accounts", "v2", [("v2", "Service accounts may request up to 24 hours")],
+             None),
+            ("none", "how do I reset a forgotten dashboard password", None, [], None),
+        ],
+    },
+    {
+        "doc": "dead-letter",
+        "sections": {
+            "v1": {"Dead-letter queue": "After dlq_max_deliveries = 5 failed deliveries a message moves to the "
+                   "dead-letter queue named <queue>.dlq."},
+            "v2": {"Dead-letter queue": "After dlq_max_deliveries = 10 failed deliveries a message moves to the "
+                   "dead-letter queue named <queue>.dlq. Replay it with harbor dlq replay."},
+        },
+        "queries": [
+            ("identifier", "dlq_max_deliveries", "v1", [("v1", "dlq_max_deliveries = 5")], None),
+            ("paraphrase", "how can I resend messages that ended up in the failure queue", "v2",
+             [("v2", "Replay it with harbor dlq replay.")], None),
+            ("wrong", "harbor dlq replay command", "v1", [], None),
+        ],
+    },
+    {
+        "doc": "webhooks",
+        "sections": {
+            "v1": {"Webhook signatures": "Each webhook request carries an X-Harbor-Signature header with an HMAC-SHA1 "
+                   "of the body."},
+            "v2": {"Webhook signatures": "Each webhook request carries an X-Harbor-Signature-256 header with an "
+                   "HMAC-SHA256 of the body. The SHA1 header is no longer sent."},
+        },
+        "queries": [
+            ("identifier", "X-Harbor-Signature-256", "v2", [("v2", "X-Harbor-Signature-256 header")], None),
+            ("compare", "what changed in webhook signing between v1 and v2", None,
+             [("v1", "HMAC-SHA1 of the body"), ("v2", "HMAC-SHA256 of the body")], ["v1", "v2"]),
+            ("none", "how many webhook endpoints can a tenant register", None, [], None),
+        ],
+    },
+    {
+        "doc": "compaction",
+        "sections": {
+            "v1": {"Log compaction": "Compaction runs nightly at 02:00 local time and keeps the latest value per key."},
+            "v2": {"Log compaction": "Compaction runs when a segment is 50 percent dirty and keeps the latest value "
+                   "per key. The nightly schedule was removed."},
+        },
+        "queries": [
+            ("version", "when does compaction run", "v1", [("v1", "nightly at 02:00")], None),
+            ("version", "when does compaction run", "v2", [("v2", "50 percent dirty")], None),
+            ("none", "what is the maximum key size for compacted topics", None, [], None),
+        ],
+    },
+    {
+        "doc": "quotas",
+        "sections": {
+            "v1": {"Publish quotas": "Each tenant may publish 1000 messages per second. Bursts above the quota "
+                   "receive E4290."},
+            "v2": {"Publish quotas": "Each tenant may publish 2500 messages per second with a burst allowance of "
+                   "5000. Bursts above the allowance receive E4290."},
+        },
+        "queries": [
+            ("paraphrase", "how many messages per second can one customer send", "v1",
+             [("v1", "publish 1000 messages per second")], None),
+            ("version", "burst allowance", "v2", [("v2", "burst allowance of 5000")], None),
+            ("wrong", "burst allowance", "v1", [], None),
+        ],
+    },
+]
+
+TUNE_FAMILIES = {"retry-policy", "error-codes", "tls", "auth-tokens"}
+
+
+def render(doc: str, version: str, sections: dict[str, str]) -> str:
+    parts = [f"# Harbor {doc} ({version})", "", "## Overview", BOILER["Overview"], ""]
+    for title, text in sections.items():
+        parts += [f"## {title}", text, ""]
+    parts += ["## Troubleshooting", BOILER["Troubleshooting"], ""]
+    return "\n".join(parts)
+
+
+def main() -> None:
+    random.seed(SEED)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.md"):
+        old.unlink()
+    texts: dict[tuple[str, str], str] = {}
+    for fam in FAMILIES:
+        for version, sections in fam["sections"].items():
+            text = render(fam["doc"], version, sections)
+            texts[(fam["doc"], version)] = text
+            (OUT / f"{fam['doc']}-{version}.md").write_text(text)
+    rows = []
+    for fam in FAMILIES:
+        split = "tune" if fam["doc"] in TUNE_FAMILIES else "held"
+        for kind, query, version, judged, pair in fam["queries"]:
+            units = []
+            for v, quote in judged:
+                v, _, doc = v.partition("@")
+                doc = doc or fam["doc"]
+                assert quote in texts[(doc, v)], (doc, v, quote)
+                units.append({"doc": doc, "version": v, "quote": quote})
+            rows.append({"family": fam["doc"], "split": split, "kind": kind, "query": query, "version": version,
+                         "versions": pair, "relevant": units, "answerable": bool(units)})
+    random.shuffle(rows)  # fixed seed: order is stable but not grouped by family
+    QUERIES.write_text(json.dumps(rows, indent=1) + "\n")
+    held = [r for r in rows if r["split"] == "held"]
+    print(f"{len(texts)} documents, {len(rows)} queries ({len(rows) - len(held)} tune, {len(held)} held-out)")
+
+
+if __name__ == "__main__":
+    main()

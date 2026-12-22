@@ -95,3 +95,12 @@ def test_api_source_highlight_offsets(client, manual):
     text = src["document"]["text"]
     assert text[src["chunk"]["char_start"] : src["chunk"]["char_end"]] == h["body"]
     assert src["status"] == "current"
+
+
+def test_comparison_prefers_document_covering_both_releases():
+    """Regression: a v1-only FAQ copy ranked first used to block a valid v1/v2 comparison."""
+    faq = hit("faq-v1-0", "faq", "v1", "# m\nport 9100", semantic=0.9)
+    m1 = hit("m-v1-0", "metrics", "v1", "# m\nport 9100", semantic=0.8)
+    m2 = hit("m-v2-0", "metrics", "v2", "# m\nport 9464", semantic=0.8)
+    a = evidence.answer("metrics port changed between releases", [faq, m1, m2], 0.34, versions=["v1", "v2"])
+    assert [p["id"] for p in a["passages"]] == ["m-v1-0", "m-v2-0"]

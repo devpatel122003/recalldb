@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RecallDB search workspace</title>
+<meta name="description" content="Search versioned technical documents and check the exact source passage behind each answer.">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="brand">
+    <h1>RecallDB</h1>
+    <p class="tag">Versioned document search with checkable citations</p>
+  </div>
+  <form class="who" id="who" aria-label="Workspace settings">
+    <label>Local principal
+      <input id="principal" name="principal" autocomplete="off" spellcheck="false" pattern="[a-z0-9][a-z0-9_-]{0,31}" required>
+    </label>
+    <label>Collection
+      <select id="collection" name="collection"></select>
+    </label>
+  </form>
+</header>
+<nav class="tabs" aria-label="Views">
+  <a href="#/search" data-view="search">Search</a>
+  <a href="#/compare" data-view="compare">Compare versions</a>
+  <a href="#/library" data-view="library">Library</a>
+</nav>
+<p id="status-line" class="status-line" role="status"></p>
+<main id="main" tabindex="-1">
+
+<section id="view-search" class="view" aria-labelledby="search-h">
+  <h2 id="search-h" class="sr-only">Search</h2>
+  <form id="search-form" class="query">
+    <label class="grow">Question or keywords
+      <input id="q" name="q" required maxlength="512" value="Which retry setting changed?">
+    </label>
+    <label>Version
+      <select id="version" name="version"><option value="">Any</option></select>
+    </label>
+    <label>Fusion
+      <select id="mode" name="mode">
+        <option value="hybrid">Text search + semantic</option>
+        <option value="hybrid_bm25">BM25 + semantic</option>
+      </select>
+    </label>
+    <fieldset class="opts">
+      <legend>Experiments</legend>
+      <label><input type="checkbox" id="rerank"> Cross-encoder rerank</label>
+      <label><input type="checkbox" id="expand"> Query expansion (BM25 only)</label>
+    </fieldset>
+    <button type="submit">Search</button>
+  </form>
+  <p id="rerank-note" class="note"></p>
+
+  <section id="answer" class="answer" aria-live="polite" aria-labelledby="answer-h">
+    <h3 id="answer-h">Answer from sources</h3>
+    <div id="answer-body"><p class="muted">Run a search to see supporting quotations.</p></div>
+  </section>
+
+  <section aria-labelledby="lat-h" class="latency">
+    <h3 id="lat-h">Latency by stage</h3>
+    <dl id="latency"><dt class="muted">No timings yet</dt></dl>
+  </section>
+
+  <div class="columns" id="columns">
+    <section aria-labelledby="col-text-h"><h3 id="col-text-h">Lexical hits</h3><p class="col-note" id="col-text-note"></p><ol id="col-text" class="hits"></ol></section>
+    <section aria-labelledby="col-sem-h"><h3 id="col-sem-h">Semantic candidates</h3><p class="col-note">Cosine similarity, exact scan</p><ol id="col-semantic" class="hits"></ol></section>
+    <section aria-labelledby="col-fused-h"><h3 id="col-fused-h">Fused order</h3><p class="col-note" id="col-fused-note"></p><ol id="col-fused" class="hits"></ol></section>
+  </div>
+</section>
+
+<section id="view-compare" class="view" aria-labelledby="compare-h" hidden>
+  <h2 id="compare-h">Compare two releases</h2>
+  <p class="muted">Each release is searched separately. A comparison is shown only when both releases have a supporting passage.</p>
+  <form id="compare-form" class="query">
+    <label class="grow">Question
+      <input id="cq" required maxlength="512" value="Which retry setting changed?">
+    </label>
+    <label>From <select id="va"></select></label>
+    <label>To <select id="vb"></select></label>
+    <button type="submit">Compare</button>
+  </form>
+  <div id="compare-out" class="pair" aria-live="polite"></div>
+</section>
+
+<section id="view-library" class="view" aria-labelledby="lib-h" hidden>
+  <h2 id="lib-h">Document library</h2>
+  <form id="upload-form" class="upload">
+    <label>File (.txt, .md, .html, searchable .pdf)
+      <input type="file" id="file" accept=".txt,.md,.markdown,.html,.htm,.pdf" required>
+    </label>
+    <label>Document name <input id="u-doc" placeholder="from file name"></label>
+    <label>Version <input id="u-version" placeholder="e.g. v3"></label>
+    <button type="submit">Upload and index</button>
+  </form>
+  <p class="note" id="limits-note"></p>
+  <h3>Indexing jobs</h3>
+  <div class="table-wrap"><table id="jobs"><thead><tr><th scope="col">File</th><th scope="col">Status</th><th scope="col">Progress</th><th scope="col">Details</th></tr></thead><tbody></tbody></table></div>
+  <h3>Documents</h3>
+  <label class="inline"><input type="checkbox" id="retired"> Show superseded and deleted revisions</label>
+  <div class="table-wrap"><table id="docs"><thead><tr><th scope="col">Document</th><th scope="col">Version</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col">Parser</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div>
+</section>
+
+</main>
+
+<aside id="source" class="source" aria-labelledby="source-h" hidden tabindex="-1">
+  <div class="source-head">
+    <h2 id="source-h">Source</h2>
+    <button type="button" id="source-close">Close source</button>
+  </div>
+  <p id="source-meta" class="muted"></p>
+  <p id="source-stale" class="warn" hidden></p>
+  <pre id="source-text" class="doc"></pre>
+  <p><a id="source-link" href="#">Link to this passage</a></p>
+</aside>
+
+<footer class="foot">
+  <p>Local principals simulate access rules; this demo has no login. Answers are extracted quotations, never generated text.</p>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

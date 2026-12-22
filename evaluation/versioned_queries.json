@@ -1,0 +1,553 @@
+[
+ {
+  "family": "webhooks",
+  "split": "held",
+  "kind": "compare",
+  "query": "what changed in webhook signing between v1 and v2",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
+  "relevant": [
+   {
+    "doc": "webhooks",
+    "version": "v1",
+    "quote": "HMAC-SHA1 of the body"
+   },
+   {
+    "doc": "webhooks",
+    "version": "v2",
+    "quote": "HMAC-SHA256 of the body"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retry-policy",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "HARBOR_RETRY_MAX default",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retry-policy",
+    "version": "v2",
+    "quote": "The default is 6."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "tls",
+  "split": "tune",
+  "kind": "none",
+  "query": "how do I rotate the TLS certificate without a restart",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "webhooks",
+  "split": "held",
+  "kind": "none",
+  "query": "how many webhook endpoints can a tenant register",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "ack-modes",
+  "split": "held",
+  "kind": "compare",
+  "query": "compare --legacy-ack between v1 and v2",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
+  "relevant": [
+   {
+    "doc": "ack-modes",
+    "version": "v1",
+    "quote": "The --legacy-ack flag restores"
+   },
+   {
+    "doc": "ack-modes",
+    "version": "v2",
+    "quote": "The --legacy-ack flag was removed."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "metrics",
+  "split": "held",
+  "kind": "compare",
+  "query": "metrics port changed between releases",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
+  "relevant": [
+   {
+    "doc": "metrics",
+    "version": "v1",
+    "quote": "port 9100"
+   },
+   {
+    "doc": "metrics",
+    "version": "v2",
+    "quote": "port 9464"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "webhooks",
+  "split": "held",
+  "kind": "identifier",
+  "query": "X-Harbor-Signature-256",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "webhooks",
+    "version": "v2",
+    "quote": "X-Harbor-Signature-256 header"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "dead-letter",
+  "split": "held",
+  "kind": "identifier",
+  "query": "dlq_max_deliveries",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "dead-letter",
+    "version": "v1",
+    "quote": "dlq_max_deliveries = 5"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "quotas",
+  "split": "held",
+  "kind": "wrong",
+  "query": "burst allowance",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "compaction",
+  "split": "held",
+  "kind": "version",
+  "query": "when does compaction run",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "compaction",
+    "version": "v1",
+    "quote": "nightly at 02:00"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "ack-modes",
+  "split": "held",
+  "kind": "identifier",
+  "query": "--legacy-ack",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "ack-modes",
+    "version": "v1",
+    "quote": "The --legacy-ack flag restores batch acknowledgement"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "dead-letter",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "how can I resend messages that ended up in the failure queue",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "dead-letter",
+    "version": "v2",
+    "quote": "Replay it with harbor dlq replay."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "wrong",
+  "query": "tiered storage segment age",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "dead-letter",
+  "split": "held",
+  "kind": "wrong",
+  "query": "harbor dlq replay command",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "tls",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how do I force clients to present their own certificates",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "tls",
+    "version": "v2",
+    "quote": "tls_client_auth = \"require\""
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retry-policy",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how many times does a producer try again after a temporary publish failure",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retry-policy",
+    "version": "v1",
+    "quote": "The default is 3."
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retry-policy",
+  "split": "tune",
+  "kind": "compare",
+  "query": "what changed in retry backoff between v1 and v2",
+  "version": null,
+  "versions": [
+   "v1",
+   "v2"
+  ],
+  "relevant": [
+   {
+    "doc": "retry-policy",
+    "version": "v1",
+    "quote": "fixed 200 ms backoff"
+   },
+   {
+    "doc": "retry-policy",
+    "version": "v2",
+    "quote": "Backoff is exponential"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "tls",
+  "split": "tune",
+  "kind": "wrong",
+  "query": "configure mutual TLS client certificates",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "compaction",
+  "split": "held",
+  "kind": "version",
+  "query": "when does compaction run",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "compaction",
+    "version": "v2",
+    "quote": "50 percent dirty"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "none",
+  "query": "how do I reset a forgotten dashboard password",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "compare",
+  "query": "compare tiered storage between v2 and v3",
+  "version": null,
+  "versions": [
+   "v2",
+   "v3"
+  ],
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v2",
+    "quote": "segments older than 6 hours"
+   },
+   {
+    "doc": "retention",
+    "version": "v3",
+    "quote": "segments older than 2 hours"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "ack-modes",
+  "split": "held",
+  "kind": "version",
+  "query": "maximum number of messages in one acknowledgement batch",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "ack-modes",
+    "version": "v2",
+    "quote": "ack_batch_size up to 256 messages"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "quotas",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "how many messages per second can one customer send",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "quotas",
+    "version": "v1",
+    "quote": "publish 1000 messages per second"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "--ttl service accounts",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "auth-tokens",
+    "version": "v2",
+    "quote": "Service accounts may request up to 24 hours"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "error-codes",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "E4013",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "error-codes",
+    "version": "v2",
+    "quote": "E4013 when a lease is revoked by an operator"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "quotas",
+  "split": "held",
+  "kind": "version",
+  "query": "burst allowance",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "quotas",
+    "version": "v2",
+    "quote": "burst allowance of 5000"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "auth-tokens",
+  "split": "tune",
+  "kind": "paraphrase",
+  "query": "how long does a login credential stay valid",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "auth-tokens",
+    "version": "v1",
+    "quote": "valid for 12 hours"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "error-codes",
+  "split": "tune",
+  "kind": "wrong",
+  "query": "what does E4013 mean",
+  "version": "v1",
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "after what age do segments go to object storage",
+  "version": "v3",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v3",
+    "quote": "segments older than 2 hours move to object storage"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "retention",
+  "split": "held",
+  "kind": "version",
+  "query": "how long are acknowledged messages kept",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "retention",
+    "version": "v1",
+    "quote": "retention_hours = 24"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "metrics-faq",
+  "split": "held",
+  "kind": "paraphrase",
+  "query": "where do operators upgrading from 0.9 find the metrics copy",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "metrics-faq",
+    "version": "v1",
+    "quote": "This FAQ copy is kept"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "metrics",
+  "split": "held",
+  "kind": "version",
+  "query": "which port serves metrics",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "metrics",
+    "version": "v1",
+    "quote": "port 9100"
+   },
+   {
+    "doc": "metrics-faq",
+    "version": "v1",
+    "quote": "port 9100"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "error-codes",
+  "split": "tune",
+  "kind": "identifier",
+  "query": "E4290 quota",
+  "version": "v1",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "error-codes",
+    "version": "v1",
+    "quote": "E4290 means the tenant exceeded its publish quota"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "metrics",
+  "split": "held",
+  "kind": "version",
+  "query": "which port serves metrics",
+  "version": "v2",
+  "versions": null,
+  "relevant": [
+   {
+    "doc": "metrics",
+    "version": "v2",
+    "quote": "port 9464"
+   }
+  ],
+  "answerable": true
+ },
+ {
+  "family": "compaction",
+  "split": "held",
+  "kind": "none",
+  "query": "what is the maximum key size for compacted topics",
+  "version": null,
+  "versions": null,
+  "relevant": [],
+  "answerable": false
+ }
+]

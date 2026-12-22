@@ -44,20 +44,31 @@ def _decode(data: bytes) -> str:
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
-def _markdown_sections(text: str) -> list[Section]:
-    marks = [(m.start(), m.group(2).strip()) for m in HEADING_RE.finditer(text)]
+def _sections(text: str, marks: list[tuple[int, int, str]]) -> list[Section]:
+    """marks are (heading start, heading end, title). A heading with no body of its
+    own (e.g. a document title directly followed by a subheading) is merged into
+    the next section, so no passage consists of a bare heading."""
     sections = []
     if not marks or text[: marks[0][0]].strip():
         sections.append(Section("", 0, marks[0][0] if marks else len(text)))
-    for i, (start, title) in enumerate(marks):
+    pending: int | None = None
+    for i, (start, head_end, title) in enumerate(marks):
         end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
-        sections.append(Section(title, start, end))
+        if not text[head_end:end].strip() and i + 1 < len(marks):
+            pending = start if pending is None else pending
+            continue
+        sections.append(Section(title, start if pending is None else pending, end))
+        pending = None
     return [s for s in sections if text[s.start : s.end].strip()]
+
+
+def _markdown_sections(text: str) -> list[Section]:
+    return _sections(text, [(m.start(), m.end(), m.group(2).strip()) for m in HEADING_RE.finditer(text)])
 
 
 def parse_markdown(data: bytes) -> ParsedDoc:
     text = _decode(data)
-    return ParsedDoc(text, _markdown_sections(text), "markdown/1")
+    return ParsedDoc(text, _markdown_sections(text), "markdown/2")
 
 
 def parse_text(data: bytes) -> ParsedDoc:
@@ -123,14 +134,12 @@ def parse_html(data: bytes) -> ParsedDoc:
     p.feed(_decode(data))
     p.close()
     text = "".join(p.out)
-    marks = [(s, t) for s, t in p.marks if t]
-    sections = []
-    if not marks or text[: marks[0][0]].strip():
-        sections.append(Section("", 0, marks[0][0] if marks else len(text)))
-    for i, (start, title) in enumerate(marks):
-        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
-        sections.append(Section(title, start, end))
-    return ParsedDoc(text, [s for s in sections if text[s.start : s.end].strip()], "html/1")
+    marks = []
+    for start, title in p.marks:
+        if title:
+            pos = text.find(title, start)
+            marks.append((start, (pos + len(title)) if pos >= 0 else start, title))
+    return ParsedDoc(text, _sections(text, marks), "html/2")
 
 
 def _pdf_worker(data: bytes, max_pages: int, memory: int, conn) -> None:  # pragma: no cover - child process

@@ -159,3 +159,18 @@ def test_tar_archive_member_limit(tmp_path):
     assert len(read_archive(path, LIMITS)) == 3
     with pytest.raises(SourceError, match="more than 2"):
         read_archive(path, replace(LIMITS, max_archive_members=2))
+
+
+def test_heading_without_body_merges_into_next_section():
+    """Regression: a bare title line used to become its own passage and get cited."""
+    doc = parsed("t-v1.md", b"# Title (v1)\n\n## Overview\nbody text\n## Next\nmore\n")
+    assert [s.title for s in doc.sections] == ["Overview", "Next"]
+    first = chunk(doc, "t-v1")[0]
+    assert first.body.startswith("# Title (v1)") and "body text" in first.body
+    html = parsed("h-v1.html", b"<h1>Title</h1><h2>Sub</h2><p>body</p>")
+    assert [s.title for s in html.sections] == ["Sub"] and html.sections[0].start == 0
+
+
+def test_parser_version_is_part_of_identity():
+    # Changing section logic must change the stored digest so documents are re-chunked.
+    assert parsed("a-v1.md", b"# a\nb").parser == "markdown/2"
