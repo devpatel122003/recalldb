@@ -1,6 +1,6 @@
 """Build plots and result tables from run directories. Never edit the numbers by hand.
 
-    python scripts/report.py            # rewrite marked blocks in BENCHMARKS.md and README.md, plots in docs/results/
+    python scripts/report.py            # rewrite marked blocks in BENCHMARKS.md, README.md and docs/RESULTS.md, plots in docs/results/
     python scripts/report.py --check    # exit 1 if the generated blocks are out of date
 
 For each run name the newest directory with a summary.json is used. Directories
@@ -316,7 +316,7 @@ def hnsw_table(exact: Path, hnsw: Path) -> str:
 
 
 def headline(d: Path, sci: list[Path], fresh: tuple[Path, Path] | None = None) -> str:
-    """The README summary paragraph, computed from raw rows so no number is typed by hand."""
+    """The summary paragraph in docs/RESULTS.md, computed from raw rows so no number is typed by hand."""
     m, s = load(d)
     cfg = "hybrid/heading"
     pairs = run_queries(d, cfg)
@@ -575,11 +575,16 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     generated = blocks()
     stale = []
-    for f in (ROOT / "BENCHMARKS.md", ROOT / "README.md"):
+    for f in (ROOT / "BENCHMARKS.md", ROOT / "README.md", ROOT / "docs" / "RESULTS.md"):
         old = f.read_text()
-        new = render(old, generated)
+        here = generated
+        if f.parent != ROOT:  # links in generated text are relative to the repository root
+            here = {
+                k: re.sub(r"\]\((?=runs/|BENCHMARKS\.md|docs/|calibration/)", "](../", v) for k, v in generated.items()
+            }
+        new = render(old, here)
         if new != old:
-            stale.append(f.name)
+            stale.append(str(f.relative_to(ROOT)))
             if not a.check:
                 f.write_text(new)
     if not a.check:
