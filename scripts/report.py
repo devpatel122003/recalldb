@@ -78,7 +78,13 @@ def quality_table(d: Path, only: list[str] | None = None) -> str:
 
 def original_table(d: Path) -> str:
     m, s = load(d)
-    rows = ["| Mode | Recall@5 | MRR | Abstention errors (of 21) | p50 ms | p95 ms |", "|---|---|---|---|---|---|"]
+    first = next(iter(s.values()))
+    held, answerable = first["held_out"], first["answerable"]
+    threshold = m["settings"].get("threshold")
+    rows = [
+        f"| Mode | Recall@5 | MRR | Abstention errors (of {held}) | p50 ms | p95 ms |",
+        "|---|---|---|---|---|---|",
+    ]
     for mode, c in s.items():
         rows.append(
             f"| {mode} | {fmt(c['recall5'])} | {fmt(c['mrr'])} | {c['abstention_errors']} | "
@@ -86,7 +92,8 @@ def original_table(d: Path) -> str:
         )
     rows.append("")
     rows.append(
-        f"17 answerable and 4 unanswerable held-out questions, fixed threshold 0.34 as in the first version, "
+        f"{answerable} answerable and {held - answerable} unanswerable held-out questions, "
+        f"fixed threshold {threshold} as in the first version, "
         f"{s['text']['latency_ms']['n']} warm latency samples per mode. {provenance(m)} "
         f"Raw: [{rel(d)}/raw.jsonl]({rel(d)}/raw.jsonl)."
     )
@@ -273,9 +280,15 @@ def headline(d: Path, sci: Path | None) -> str:
     text = (
         f"On {len(q)} held-out questions over versioned documents ([run]({rel(d)}), [method](BENCHMARKS.md)), the "
         f"default hybrid search put {covered} of {spans} judged passages in the top 10 and abstained on "
-        f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions. Abstention is the weak part: "
+        f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions. "
         f"{sum(r['answered'] for r in un)} of the {len(un)} questions whose answer does not exist in the requested "
-        'release were still answered, because a similarity threshold cannot tell "same topic" from "fact present".'
+        "release were still answered"
+    )
+    wrongly = sum(r["answered"] for r in un)
+    text += (
+        ': a similarity threshold cannot tell "same topic" from "fact present", so abstention is the weak part.'
+        if wrongly * 2 >= max(len(un), 1)
+        else "."
     )
     if sci:
         _, ss = load(sci)
@@ -289,8 +302,29 @@ def headline(d: Path, sci: Path | None) -> str:
     return text
 
 
+def fixes_table(before: Path, after: Path) -> str:
+    """Effect of the two defects fixed after inspecting held-out failures (disclosed, not hidden)."""
+    _, b = load(before)
+    _, a = load(after)
+    rows = [
+        "| Configuration | Run | MRR | nDCG@10 | Missed answers | False answers | Correct citations |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for cfg in ("semantic/heading", "hybrid/heading", "hybrid_bm25/heading"):
+        for label, s, d in (("before", b, before), ("after", a, after)):
+            c = s["configs"][cfg]
+            rows.append(
+                f"| {cfg} | [{label}]({rel(d)}) | {fmt(c['mrr'])} | {fmt(c['ndcg10'])} | {c['missed_answers']} | "
+                f"{c['false_answers']} | {c['citation_correct']}/{c['citation_denominator']} |"
+            )
+    return "\n".join(rows)
+
+
 def blocks() -> dict[str, str]:
     out = {}
+    before = [d for d in sorted(RUNS.glob("*-quality-versioned-held-before-fixes")) if (d / "summary.json").exists()]
+    if before and (after := latest("quality-versioned-held")):
+        out["fixes"] = fixes_table(before[-1], after)
     if d := latest("quality-versioned-held"):
         out["headline"] = headline(d, latest("quality-scifact-test"))
     if d := latest("original-repro"):

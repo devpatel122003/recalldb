@@ -16,7 +16,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
@@ -33,17 +33,62 @@ app = FastAPI(title="RecallDB", version="2.0")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-@app.middleware("http")
-async def limit_upload_size(request: Request, call_next):
+class UploadLimit:
     """Refuse oversized uploads before the multipart parser spools them to disk.
 
-    Only requests that declare Content-Length are checked here; the handler also
-    stops reading at the limit, which covers chunked uploads."""
-    if request.url.path == "/api/upload":
-        declared = request.headers.get("content-length")
-        if declared and declared.isdigit() and int(declared) > config.Limits().max_file_bytes + 64 * 1024:
-            return JSONResponse({"detail": "upload exceeds the file size limit"}, status_code=413)
-    return await call_next(request)
+    A declared Content-Length over the limit is refused at once. Bodies without one
+    (chunked transfer) are counted as they arrive and cut off at the same limit."""
+
+    def __init__(self, app, path: str = "/api/upload") -> None:
+        self.app = app
+        self.path = path
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] != self.path:
+            return await self.app(scope, receive, send)
+        cap = config.Limits().max_file_bytes + 64 * 1024  # file plus multipart framing
+        headers = dict(scope.get("headers") or [])
+        declared = headers.get(b"content-length", b"")
+        if declared.isdigit() and int(declared) > cap:
+            return await _too_large(scope, receive, send)
+        seen = 0
+        over = False
+        started = False
+
+        async def counted():
+            nonlocal seen, over
+            if over:
+                return {"type": "http.disconnect"}
+            message = await receive()
+            if message["type"] == "http.request":
+                seen += len(message.get("body", b""))
+                if seen > cap:
+                    # Stop feeding the parser; it sees a disconnect and gives up.
+                    over = True
+                    return {"type": "http.disconnect"}
+            return message
+
+        async def guarded_send(message):
+            nonlocal started
+            if over:
+                return  # whatever the handler says about the cut body is replaced below
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, counted, guarded_send)
+        except Exception:
+            if not over:
+                raise
+        if over and not started:
+            await _too_large(scope, receive, send)
+
+
+async def _too_large(scope, receive, send) -> None:
+    await JSONResponse({"detail": "upload exceeds the file size limit"}, status_code=413)(scope, receive, send)
+
+
+app.add_middleware(UploadLimit)
 
 
 # One ingestion worker: uploads are parsed and embedded one at a time, which bounds
@@ -125,6 +170,7 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
         q.versions,
         extra,
         doc_versions=lambda d: doc_versions(q.collection, d),
+        version=q.version,
     )
     out["calibration"] = cal
     out["generation"] = result["generation"]
@@ -305,7 +351,9 @@ def delete(collection: str, doc: str, version: str, x_principal: str | None = Pr
         access.require(principal, collection)
     except access.NotFound:
         raise _not_found() from None
-    if not indexing.delete_document(collection, doc, version):
+    if not indexing.delete_document(collection, doc, version) and not indexing.still_published(
+        collection, doc, version
+    ):
         raise _not_found()
     job = _new_job(principal, collection, f"delete {doc}-{version}")
     _worker.submit(_reindex_job, job, collection)
@@ -346,9 +394,8 @@ def _ingest_job(job: int, collection: str, source) -> None:
         if result.status == "rejected":
             _job(job, status="failed", reason=result.reason, result=vars(result))
             return
-        if result.status == "unchanged":
-            _job(job, status="done", progress=1.0, result=dict(vars(result), note="identical to the current revision"))
-            return
+        # Reindex even when the text is unchanged: an earlier build for this collection
+        # may have failed, and reindex is a no-op when nothing is pending.
         _job(job, status="indexing", progress=0.2)
         r = indexing.reindex(collection, encoder(), progress=lambda p: _job(job, progress=0.2 + 0.8 * p))
         _job(job, status="done", progress=1.0, result=dict(vars(result), reindex=vars(r)))
@@ -357,7 +404,7 @@ def _ingest_job(job: int, collection: str, source) -> None:
 
 
 @app.post("/api/upload", status_code=202, response_model=None)
-async def upload(
+def upload(
     file: UploadFile = File(...),
     collection: str = Form("manual"),
     doc: str | None = Form(None),
@@ -370,13 +417,16 @@ async def upload(
         indexing.check_collection(collection)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    # Note: a 404 here for an existing collection the caller cannot read looks the same
+    # as any other 404, but creating a collection whose name is taken still fails, so
+    # collection names are a shared namespace that can be probed. See docs/DESIGN.md.
     exists = reader().execute("select 1 from collections where name=%s", (collection,)).fetchone()
     if exists:
         try:
             access.require(principal, collection)
         except access.NotFound:
             raise _not_found() from None
-    data = await file.read(limits.max_file_bytes + 1)
+    data = file.file.read(limits.max_file_bytes + 1)  # sync handler: runs in the threadpool
     try:
         source = classify(file.filename or "upload", data, limits, doc or None, version or None)
     except SourceError as exc:
@@ -385,8 +435,12 @@ async def upload(
             job = _new_job(principal, collection, file.filename or "upload")
             _job(job, status="failed", reason=str(exc))
         return JSONResponse({"job": job, "status": "failed", "reason": str(exc)}, status_code=422)
-    if not exists:
-        indexing.ensure_collection(collection, grant=[principal])
+    if not exists and not indexing.ensure_collection(collection, grant=[principal], grant_only_if_created=True):
+        # Another request created it between our check and now: only its creator was granted.
+        try:
+            access.require(principal, collection)
+        except access.NotFound:
+            raise _not_found() from None
     job = _new_job(principal, collection, source.filename)
     _worker.submit(_ingest_job, job, collection, source)
     return {"job": job, "status": "queued", "doc": source.doc, "version": source.version}

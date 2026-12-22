@@ -147,7 +147,7 @@ def main(argv=None) -> int:
             "reps": a.reps,
             "k": 10,
             "warmup": "20 untimed queries per strategy before round 0",
-            "exact_plan": "enable_indexscan=off (bitmap scan on the scope index + sort)",
+            "exact_plan": "enable_indexscan=off; the plan node used each round is recorded in raw.jsonl",
             "order": "exact and hnsw alternate first position every round",
         },
     )
@@ -176,6 +176,7 @@ def main(argv=None) -> int:
         embedded=rx.embedded,
         reindex_seconds=reindex_s,
         chunks_per_second=rx.chunks / reindex_s,
+        embedded_per_second=rx.embedded / reindex_s if rx.embedded else None,
     )
 
     rng = random.Random(a.seed + 1)
@@ -214,47 +215,54 @@ def main(argv=None) -> int:
     sql_exact = "/* exact */ " + base
     sql_hnsw = "/* hnsw */ " + base
 
-    def exact(v, explain: str = ""):
-        db.execute("set enable_indexscan = off")
-        try:
-            rows = db.execute(explain + sql_exact, (gen, v)).fetchall()
-        finally:
-            db.execute("set enable_indexscan = on")
-        return [r[0] for r in rows]
+    def use(ef: int | None) -> None:
+        """Session settings for one strategy. Called outside the timed region."""
+        db.execute("set enable_indexscan = off" if ef is None else "set enable_indexscan = on")
+        if ef is not None:
+            db.execute(f"set hnsw.ef_search = {int(ef)}")
 
-    def hnsw(v, ef, explain: str = ""):
-        db.execute(f"set hnsw.ef_search = {int(ef)}")
+    def exact(v, explain: str = ""):
+        return [r[0] for r in db.execute(explain + sql_exact, (gen, v)).fetchall()]
+
+    def hnsw(v, explain: str = ""):
         return [r[0] for r in db.execute(explain + sql_hnsw, (gen, v)).fetchall()]
 
     def node(plan_lines: list[str]) -> str:
         text = " ".join(plan_lines)
         return "hnsw" if idx in text else "seqscan" if "Seq Scan" in text else "other"
 
-    plans = {"exact": exact(qvecs[0], "explain "), "hnsw": hnsw(qvecs[0], 40, "explain ")}
+    use(None)
+    plan_exact = exact(qvecs[0], "explain ")
+    use(40)
+    plans = {"exact": plan_exact, "hnsw": hnsw(qvecs[0], "explain ")}
     run.record(kind="plans", **plans)
     assert any(idx in line for line in plans["hnsw"]), "HNSW plan does not use the index: " + json.dumps(plans)
 
+    use(None)
     truth = [exact(v) for v in qvecs]
     recall = {}
     for ef in efs:
-        got = [hnsw(v, ef) for v in qvecs]
+        use(ef)
+        got = [hnsw(v) for v in qvecs]
         recall[ef] = [len(set(g) & set(t)) / 10 for g, t in zip(got, truth, strict=True)]
         print(f"ef_search={ef}: recall@10 vs exact {np.mean(recall[ef]):.4f}")
-    for v in qvecs[:20]:
-        exact(v)
-        hnsw(v, 40)
+    for ef in (None, 40):  # equal warm-up for both access paths
+        use(ef)
+        for v in qvecs[:20]:
+            exact(v) if ef is None else hnsw(v)
     lat: dict[str, list[float]] = {"exact": []} | {f"hnsw_ef{ef}": [] for ef in efs}
     strategies = [("exact", None)] + [(f"hnsw_ef{ef}", ef) for ef in efs]
     plan_nodes: dict[str, set[str]] = {name: set() for name, _ in strategies}
     for rep in range(a.reps):
         order = strategies if rep % 2 == 0 else list(reversed(strategies))
         for name, ef in order:
-            probe = exact(qvecs[rep], "explain analyze ") if ef is None else hnsw(qvecs[rep], ef, "explain analyze ")
+            use(ef)  # once per block, so the timer covers only the query round trip
+            probe = (exact if ef is None else hnsw)(qvecs[rep], "explain analyze ")
             plan_nodes[name].add(node(probe))
             run.record(kind="plan_probe", strategy=name, rep=rep, plan=probe)
             for i, v in enumerate(qvecs):
                 t = time.perf_counter()
-                exact(v) if ef is None else hnsw(v, ef)
+                exact(v) if ef is None else hnsw(v)
                 ms = (time.perf_counter() - t) * 1000
                 lat[name].append(ms)
                 run.record(kind="latency", strategy=name, rep=rep, query=i, ms=ms)
@@ -265,6 +273,7 @@ def main(argv=None) -> int:
         "store_seconds": store_s,
         "reindex_seconds": reindex_s,
         "chunks_per_second": rx.chunks / reindex_s,
+        "embedded": rx.embedded,
         "hnsw_build_seconds": build_s,
         "hnsw_index_bytes": size,
         "chunks_heap_bytes": heap,
@@ -287,6 +296,8 @@ def main(argv=None) -> int:
         "every_round_hnsw_used_index": all(v == {"hnsw"} for k, v in plan_nodes.items() if k != "exact"),
         "all_latency_samples": all(len(v) == a.reps * a.queries for v in lat.values()),
         "chunk_count_matches": rx.chunks == a.docs * a.sections,
+        # chunks/s is only an embedding rate when nothing came from the cache
+        "indexing_rate_is_uncached": rx.embedded == rx.chunks,
     }
     run.finish(summary, checks)
     for name, s in summary["strategies"].items():

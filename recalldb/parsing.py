@@ -202,7 +202,7 @@ def parse_pdf(data: bytes, limits: Limits) -> ParsedDoc:
         raise SourceError(f"PDF has no extractable text.{hint} OCR is not available, so scanned PDFs are rejected.")
     text_parts, starts, sections, pos = [], [], [], 0
     for i, page in enumerate(pages, 1):
-        page = page.replace("\r\n", "\n")
+        page = page.replace("\r\n", "\n").replace("\x00", "")  # PostgreSQL text cannot hold NUL
         if i > 1:
             text_parts.append("\n\f\n")
             pos += 3

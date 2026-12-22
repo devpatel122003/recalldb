@@ -203,6 +203,7 @@ def main(argv=None) -> int:
                     query=q["query"],
                     collection=collections[c["chunker"]],
                     version=q["version"],
+                    versions=q["versions"],
                     mode=c["mode"],
                     k=10,
                     rerank=c["rerank"],

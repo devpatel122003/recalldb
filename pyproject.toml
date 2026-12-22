@@ -13,7 +13,7 @@ addopts = "-p no:cacheprovider"
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["runs"]
+extend-exclude = ["runs", "docs/evidence"]  # baseline probes kept exactly as run
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "S"]

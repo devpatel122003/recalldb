@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass
 
@@ -62,16 +63,31 @@ def check_collection(name: str) -> str:
     return name
 
 
-def ensure_collection(name: str, chunker: str = "heading", grant: Iterable[str] = ()) -> None:
+def ensure_collection(
+    name: str, chunker: str = "heading", grant: Iterable[str] = (), grant_only_if_created: bool = False
+) -> bool:
+    """Create the collection if needed and return whether this call created it.
+
+    With `grant_only_if_created`, grants are added only by the request that
+    created the row, so two uploaders racing on a new name cannot both get access."""
     check_collection(name)
     if chunker not in CHUNKERS:
         raise ValueError(f"unknown chunker {chunker}")
     with connect() as db:
-        db.execute("insert into collections(name, chunker) values (%s,%s) on conflict do nothing", (name, chunker))
+        created = (
+            db.execute(
+                "insert into collections(name, chunker) values (%s,%s) on conflict do nothing returning name",
+                (name, chunker),
+            ).fetchone()
+            is not None
+        )
+        if grant_only_if_created and not created:
+            return False
         for principal in grant:
             if not config.PRINCIPAL_RE.match(principal):
                 raise ValueError(f"invalid principal {principal!r}")
             db.execute("insert into grants values (%s,%s) on conflict do nothing", (principal, name))
+    return created
 
 
 def _layout(doc: ParsedDoc) -> dict:
@@ -137,8 +153,26 @@ def delete_document(collection: str, doc: str, version: str) -> bool:
         return cur.rowcount > 0
 
 
+def still_published(collection: str, doc: str, version: str) -> bool:
+    """True when the active generation still serves passages of this document, e.g.
+    after a delete whose reindex failed. Lets a repeated delete retry the rebuild."""
+    with connect() as db:
+        row = db.execute(
+            "select 1 from chunks c join collections k on k.name=c.collection "
+            "and k.active_generation=c.generation "
+            "where c.collection=%s and c.doc=%s and c.version=%s limit 1",
+            (collection, doc, version),
+        ).fetchone()
+    return row is not None
+
+
 def _chunk_digest(row: dict, embedding_revision: str, chunker: str) -> str:
-    key = {k: row[k] for k in ("id", "doc", "version", "source", "section", "page", "char_start", "char_end", "body")}
+    # revision is included so a citation never keeps pointing at a superseded revision,
+    # even when the re-uploaded text produces byte-identical passages.
+    key = {
+        k: row[k]
+        for k in ("id", "doc", "version", "revision", "source", "section", "page", "char_start", "char_end", "body")
+    }
     return hashlib.sha256(json.dumps([key, embedding_revision, chunker], sort_keys=True).encode()).hexdigest()
 
 
@@ -166,6 +200,10 @@ def plan_chunks(collection: str, chunker: str, encoder: Encoder, max_chars: int)
             row = dict(asdict(c), doc=doc, version=version, revision=revision, source=source)
             row["digest"] = _chunk_digest(row, encoder.revision, chunker)
             rows.append(row)
+    counts = Counter(r["id"] for r in rows)
+    if len(counts) != len(rows):
+        dup = sorted(i for i, n in counts.items() if n > 1)[:5]
+        raise ValueError(f"duplicate passage ids {dup}; rename the documents so doc-version prefixes differ")
     return rows
 
 
@@ -247,10 +285,16 @@ def reindex(
                 if missing:
                     vecs = encoder.encode([rows[i]["body"] for i in missing])
                     embedded += len(missing)
-                    with db.cursor().copy("copy embedding_cache(model_revision,digest,embedding) from stdin") as cp:
+                    # Staged through a temp table so two concurrent builds that embed the same
+                    # text do not collide on the cache's primary key.
+                    db.execute(
+                        "create temp table if not exists cache_stage (like embedding_cache) on commit delete rows"
+                    )
+                    with db.cursor().copy("copy cache_stage(model_revision,digest,embedding) from stdin") as cp:
                         for i, v in zip(missing, vecs, strict=True):
                             cached[keys[i]] = v
                             cp.write_row((encoder.revision, keys[i], _vec_text(v)))
+                    db.execute("insert into embedding_cache select * from cache_stage on conflict do nothing")
                 with db.cursor().copy(
                     "copy chunks(collection,generation,id,doc,version,revision,source,section,page,line_start,line_end,"
                     "char_start,char_end,body,digest,embedding_revision,embedding) from stdin"

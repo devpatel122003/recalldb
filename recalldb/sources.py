@@ -18,6 +18,8 @@ from .config import Limits
 KINDS = {".txt": "text", ".md": "markdown", ".markdown": "markdown", ".html": "html", ".htm": "html", ".pdf": "pdf"}
 NAME_RE = re.compile(r"^(?P<doc>.+)-(?P<version>v[0-9][A-Za-z0-9.]*)$")
 DOC_RE = re.compile(r"^[A-Za-z0-9_.-]{1,96}$")
+# Versions may not contain "-", so the passage id "{doc}-{version}-{n}" is unambiguous.
+VERSION_RE = re.compile(r"^[A-Za-z0-9_.]{1,32}$")
 
 
 class SourceError(ValueError):
@@ -47,14 +49,16 @@ def classify(
     kind = KINDS[suffix]
     if kind == "pdf" and not data.startswith(b"%PDF-"):
         raise SourceError(f"{name}: not a PDF (missing %PDF- header)")
-    if kind != "pdf" and b"\x00" in data[:4096]:
+    if kind != "pdf" and b"\x00" in data:
         raise SourceError(f"{name}: looks binary, expected text")
     stem = PurePosixPath(name).stem
     match = NAME_RE.match(stem)
     doc = doc or (match["doc"] if match else stem)
     version = version or (match["version"] if match else "v1")
-    if not DOC_RE.match(doc) or not DOC_RE.match(version):
-        raise SourceError(f"{name}: document and version names may use letters, digits, '.', '_' and '-'")
+    if not DOC_RE.match(doc):
+        raise SourceError(f"{name}: document names may use letters, digits, '.', '_' and '-'")
+    if not VERSION_RE.match(version):
+        raise SourceError(f"{name}: version names may use letters, digits, '.' and '_' (no '-')")
     return SourceFile(name, data, kind, doc, version)
 
 

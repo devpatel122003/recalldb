@@ -61,6 +61,13 @@ class Query(BaseModel):
     rrf_k: int = Field(default=60, ge=1, le=1000)
     versions: list[str] | None = Field(default=None, min_length=2, max_length=2)
 
+    @field_validator("versions")
+    @classmethod
+    def _distinct(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None and len(set(v)) != 2:
+            raise ValueError("versions must name two different releases")
+        return v
+
     @field_validator("query")
     @classmethod
     def _not_blank(cls, v: str) -> str:

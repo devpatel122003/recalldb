@@ -125,6 +125,7 @@ def answer(
     versions: list[str] | None = None,
     extra: dict[str, list[dict]] | None = None,
     doc_versions=None,
+    version: str | None = None,
 ) -> dict:
     """Build the /answer payload.
 
@@ -136,7 +137,9 @@ def answer(
     otherwise the caller must name the pair).
     """
     ok = [h for h in candidates if supports(h, query, threshold)]
-    comparison = bool(versions) or is_comparison(query)
+    # A version filter without an explicit pair is a question about one release, even if
+    # it says "between" or "change" ("delay between retries in v2").
+    comparison = bool(versions) or (is_comparison(query) and not version)
     base = {"comparison": comparison, "threshold": threshold, "missing": [], "conflicts": conflicts(ok)}
     if not comparison:
         if ok:

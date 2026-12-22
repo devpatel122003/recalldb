@@ -58,3 +58,10 @@ rejected because:
 If collections grew to millions of passages, the better middle ground would be
 generations per *document* rather than per collection (a pointer per document
 version), which keeps the atomic switch but stops rewriting unchanged documents.
+
+## Known limits found in review
+
+- **Collection names are one shared namespace.** Reads answer 404 for "missing" and "no access" alike, but an upload to a taken name still fails for someone without a grant, so a caller can learn that a name exists. Hiding that would need per-principal namespaces; the local single-team setting does not justify it.
+- **Only the creator of a new collection is granted.** Two uploads racing on a new name both reach `insert ... on conflict do nothing returning`; only the one that inserted the row gets a grant, and the other gets the same 404 as any unauthorised caller.
+- **Passage ids are `{doc}-{version}-{n}`**, and versions may not contain `-`, so ids cannot collide. Rows stored before that rule are checked at plan time, and a build with duplicate ids is refused with the names involved.
+- **A failed build is retried by the next upload or delete.** An unchanged upload still runs the (no-op when nothing is pending) rebuild, and deleting a document that is already marked deleted but still served schedules the rebuild again.
