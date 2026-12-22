@@ -87,7 +87,9 @@ def main(reps: int = 5, seed: int = 7, threshold: float | None = 0.34) -> int:
                 ranks = first_hits(hits, [u["id"] for u in q["units"]], lambda h, u: h["id"] == u)
                 rec.append(recall_at(ranks, 5))
                 rr.append(mrr(ranks))
-            errors += q["answerable"] != bool(api.build_answer(query, datasets.PRINCIPAL, threshold)["passages"])
+            errors += q["answerable"] != bool(
+                api.build_answer(query, datasets.PRINCIPAL, threshold, relevance=False)["passages"]
+            )
         line = {
             "mode": m,
             "recall5": float(np.mean(rec)),

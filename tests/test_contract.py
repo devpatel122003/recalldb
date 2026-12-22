@@ -73,6 +73,7 @@ def test_server_warms_the_encoder_at_start(hash_encoder, monkeypatch):
     calls = []
 
     class Spy:
+        name = "spy"
         revision = "spy"
 
         def encode(self, texts):
@@ -80,9 +81,12 @@ def test_server_warms_the_encoder_at_start(hash_encoder, monkeypatch):
             return hash_encoder.encode(texts)
 
     monkeypatch.setenv("RECALLDB_WARM", "1")
+    # the reranker is warmed too when the relevance check is active
+    monkeypatch.setattr(api, "_relevance_gate", lambda override=None: (lambda q, b: [0.0], -6.0))
+    monkeypatch.setattr(api.encoders, "rerank_scores", lambda q, b: calls.append(["rerank", q]) or [0.0])
     api.use_encoder(Spy())
     try:
         with TestClient(api.app):  # entering the client runs the lifespan startup
-            assert calls == [["warm up"]]
+            assert calls == [["warm up"], ["rerank", "warm up"]]
     finally:
         api.use_encoder(hash_encoder)

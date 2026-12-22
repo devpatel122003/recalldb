@@ -1,0 +1,16 @@
+{
+  "relevance_threshold": -6.4495,
+  "reranker": "cross-encoder/ms-marco-MiniLM-L6-v2",
+  "reranker_revision": "233902d25c440f23af6f7d6e94d2946bac0bee0a",
+  "depth": 3,
+  "fit_on": "all splits of queries.json; tune, held and fresh of evaluation/versioned_queries.json (not probe)",
+  "questions": 75,
+  "unanswerable": 23,
+  "errors_at_threshold": 7,
+  "errors_without_check": 9,
+  "best_interval": [
+    -6.5205,
+    -6.3785
+  ],
+  "fitted_utc": "2026-12-22T04:06:44Z"
+}

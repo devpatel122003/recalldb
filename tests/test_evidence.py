@@ -231,3 +231,65 @@ def test_comparison_cites_the_changed_passage_not_shared_boilerplate():
 def test_quote_skips_heading_lines():
     h = hit("r-v1-2", "groups", "v1", "## Rebalancing\nRebalancing stops every consumer.", semantic=0.8)
     assert evidence.quote(h, "rebalancing")["text"] == "Rebalancing stops every consumer."
+
+
+def _scorer(table):
+    """A stand-in for the cross-encoder: fixed scores by passage body."""
+    return lambda query, bodies: [table[b] for b in bodies]
+
+
+def test_relevance_check_refuses_a_same_topic_passage_that_does_not_answer():
+    tier = hit("t-v1-0", "tiering", "v1", "# tiering\nSegments older than 7 days move to object storage.", semantic=0.6)
+    a = evidence.answer(
+        "which object storage providers are supported",
+        [tier],
+        0.34,
+        relevance=_scorer({tier["body"]: -7.0}),
+        relevance_threshold=-6.0,
+    )
+    assert a["passages"] == []
+    assert a["reason"] == "Insufficient evidence: no passage answers the question (best relevance -7.00, needs -6.00)"
+    assert a["relevance"]["scores"] == {"t-v1-0": -7.0}
+
+
+def test_relevance_check_cites_the_first_passage_that_passes():
+    near = hit("a-v1-0", "a", "v1", "# a\nclose in topic", semantic=0.9)
+    real = hit("b-v1-0", "b", "v1", "# b\nthe actual answer", semantic=0.8)
+    a = evidence.answer(
+        "q",
+        [near, real],
+        0.34,
+        relevance=_scorer({near["body"]: -8.0, real["body"]: 2.0}),
+        relevance_threshold=-6.0,
+    )
+    assert [p["id"] for p in a["passages"]] == ["b-v1-0"]
+
+
+def test_relevance_check_scores_only_the_top_passages():
+    rows = [hit(f"p{i}-v1-0", f"p{i}", "v1", f"# p{i}\nbody {i}", semantic=0.9 - i / 100) for i in range(5)]
+    seen = []
+
+    def scorer(query, bodies):
+        seen.extend(bodies)
+        return [-9.0] * len(bodies)
+
+    a = evidence.answer("q", rows, 0.34, relevance=scorer, relevance_threshold=-6.0)
+    assert a["passages"] == [] and len(seen) == evidence.RELEVANCE_DEPTH
+
+
+def test_relevance_check_does_not_apply_to_comparisons():
+    a = evidence.answer(
+        "which retry setting changed?", [V1, V2], 0.34, relevance=_scorer({}), relevance_threshold=100.0
+    )
+    assert [p["version"] for p in a["passages"]] == ["v1", "v2"] and "relevance" not in a
+
+
+def test_relevance_threshold_file_is_read_per_reranker_revision(tmp_path):
+    (tmp_path / "relevance-abc.json").write_text(json.dumps({"relevance_threshold": -6.5}))
+    assert evidence.load_relevance("abc", tmp_path) == {"threshold": -6.5, "file": "relevance-abc.json"}
+    assert evidence.load_relevance("other", tmp_path) is None
+
+
+def test_shipped_relevance_calibration_matches_the_pinned_reranker():
+    data = json.loads((evidence.CALIBRATION_DIR / f"relevance-{config.RERANKER_REVISION}.json").read_text())
+    assert data["reranker_revision"] == config.RERANKER_REVISION and "probe" in data["fit_on"]

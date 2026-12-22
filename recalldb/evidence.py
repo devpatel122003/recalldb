@@ -15,6 +15,16 @@ gap"): the question is about something that release does not have. Example: "dlq
 replay command" filtered to v1, where only dead-letter v2 mentions "replay". The
 rule needs the documents' full text (`doc_tokens`) and has no fitted parameter.
 
+A single-release answer must also pass a relevance check when the cross-encoder
+is available: the reranker model reads the question and passage together and
+scores whether the passage answers it, which cosine similarity cannot do ("which
+object storage providers are supported" is close in embedding space to a passage
+about tiered storage that names no provider). The top RELEVANCE_DEPTH supporting
+passages are scored and the first at or above the fitted relevance threshold is
+cited. The threshold is fitted by `evaluation/calibrate_relevance.py` and stored
+per reranker revision in `calibration/relevance-<revision>.json`. Comparisons are
+not checked: "what changed" questions score low against any single passage.
+
 A comparison ("changed", "between", "compare", "versus", "differ", or an explicit
 `versions` pair) must be supported by a passage from *each* requested release of
 the same document. If one side has no evidence the answer lists it under
@@ -34,6 +44,17 @@ DEFAULT_THRESHOLD = 0.34
 COMPARE_RE = re.compile(r"\b(compare|comparison|between|changed?|versus|vs\.?|differ\w*)\b", re.IGNORECASE)
 SENTENCE_RE = re.compile(r"[^.!?\n]+[.!?]?")
 CALIBRATION_DIR = config.ROOT / "calibration"
+
+
+RELEVANCE_DEPTH = 3
+
+
+def load_relevance(revision: str, folder: Path = CALIBRATION_DIR) -> dict | None:
+    path = folder / f"relevance-{revision}.json"
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    return {"threshold": float(data["relevance_threshold"]), "file": path.name}
 
 
 def load_calibration(revision: str, folder: Path = CALIBRATION_DIR) -> dict:
@@ -165,6 +186,8 @@ def answer(
     version: str | None = None,
     doc_tokens=None,
     doc_text=None,
+    relevance=None,
+    relevance_threshold: float | None = None,
 ) -> dict:
     """Build the /answer payload.
 
@@ -192,9 +215,22 @@ def answer(
             # lacks it is evidence, whatever its rank (often an unrelated document).
             terms = {g["term"] for g in gaps}
             ok = [h for h in ok if terms <= doc_tokens(h["doc"], h["version"])]
+        checked: dict | None = None
+        if ok and relevance is not None and relevance_threshold is not None:
+            head = ok[:RELEVANCE_DEPTH]
+            scores = relevance(query, [h["body"] for h in head])
+            checked = {
+                "threshold": relevance_threshold,
+                "scores": {h["id"]: round(float(x), 3) for h, x in zip(head, scores, strict=True)},
+            }
+            ok = [h for h, x in zip(head, scores, strict=True) if x >= relevance_threshold]
+            base["relevance"] = checked
         if ok:
             return dict(base, passages=[_payload(ok[0])], quotes=[quote(ok[0], query)], release_gaps=gaps)
         reason = "Insufficient evidence"
+        if checked and not gaps:
+            best = max(checked["scores"].values())
+            reason += f": no passage answers the question (best relevance {best:.2f}, needs {relevance_threshold:.2f})"
         if gaps:
             g = gaps[0]
             reason += f": '{g['term']}' appears in {g['doc']} {g['found_in']} but not in {g['version']}"

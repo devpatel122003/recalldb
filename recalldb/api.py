@@ -43,7 +43,9 @@ async def lifespan(_: FastAPI):
         t = time.perf_counter()
         try:
             encoder().encode(["warm up"])
-            log.info("embedding model warm in %.0f ms", (time.perf_counter() - t) * 1000)
+            if _relevance_gate()[0] is not None:
+                encoders.rerank_scores("warm up", ["warm up"])
+            log.info("models warm in %.0f ms", (time.perf_counter() - t) * 1000)
         except ModelUnavailable as exc:
             log.warning("model not warmed: %s", exc)
     yield
@@ -192,8 +194,28 @@ class _DocReader:
         return self.token_sets[(doc, version)]
 
 
-def build_answer(q: Query, principal: str, threshold: float | None = None) -> dict:
-    """`threshold` overrides the calibrated value; only the calibration script uses it."""
+def _relevance_gate(override: float | None = None) -> tuple:
+    """The reranker scorer and threshold (fitted, or `override`), or (None, None) with the
+    hash encoder, without a calibration file, or when the reranker weights are missing."""
+    if encoder().name == "hash":
+        return None, None
+    rel = evidence.load_relevance(config.RERANKER_REVISION)
+    t = override if override is not None else rel["threshold"] if rel else None
+    if t is None or not encoders.reranker_available():
+        return None, None
+    return encoders.rerank_scores, t
+
+
+def build_answer(
+    q: Query,
+    principal: str,
+    threshold: float | None = None,
+    relevance: bool = True,
+    relevance_threshold: float | None = None,
+) -> dict:
+    """`threshold` overrides the calibrated semantic value; only calibration scripts and the
+    first-version reproduction use it. `relevance=False` turns the cross-encoder check off
+    (the first version had none); `relevance_threshold` overrides its fitted value."""
     t0 = time.perf_counter()
     result = _run_search(q, principal)
     cal = evidence.load_calibration(encoder().revision)
@@ -211,6 +233,7 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
             for v in wanted or []:
                 extra[v] = _run_search(q.model_copy(update={"version": v, "versions": None}), principal)["candidates"]
     docs = _DocReader(q.collection)
+    scorer, rel_t = _relevance_gate(relevance_threshold) if relevance else (None, None)
     out = evidence.answer(
         q.query,
         result["candidates"],
@@ -221,8 +244,11 @@ def build_answer(q: Query, principal: str, threshold: float | None = None) -> di
         version=q.version,
         doc_tokens=docs.tokens,
         doc_text=docs.text,
+        relevance=scorer,
+        relevance_threshold=rel_t,
     )
     out["calibration"] = cal
+    out["relevance_checked"] = scorer is not None
     out["generation"] = result["generation"]
     out["timings"] = dict(result["timings"], answer_total_ms=round((time.perf_counter() - t0) * 1000, 3))
     return out
