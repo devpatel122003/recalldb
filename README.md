@@ -6,6 +6,10 @@ Python, FastAPI, PostgreSQL + pgvector, sentence-transformers (MiniLM embeddings
 
 ![Demo: a v1-only question answered with the v1 quotation; a comparison answered with one quotation from each release (2 retries in v1, 5 in v2); the v2 citation opening the stored source with the cited lines highlighted; and "weather forecast" answered with "Insufficient evidence"](docs/screenshots/demo.gif)
 
+## Audit a quoted answer
+
+Use [the query examples](docs/USAGE.md) to search for a term shared by two versions. Open a citation and check its version, line range and exact wording. If the right passage never appears, trace retrieval in [the architecture guide](docs/ARCHITECTURE.md). If it appears but fails to support the answer, inspect the evidence selection step. [Evaluation results](docs/RESULTS.md) give context for both checks.
+
 ## Why
 
 Teams keep several releases of the same manual or API reference live at once, and ordinary search and "chat with your docs" tools handle that badly:
@@ -71,6 +75,19 @@ python -m recalldb serve             # open http://127.0.0.1:8000
 `python app.py` prints three JSON lines (text, semantic, hybrid). Expect Recall@5 of 0.412 / 1.0 / 1.0 and abstention errors of 10 / 0 / 0; latency depends on your machine.
 
 More commands, API keys for a shared server, tests and reproducing the results: [docs/USAGE.md](docs/USAGE.md).
+
+## Locate a missing answer
+
+Follow a single source version through the pipeline. Start with one file under [the manual fixtures](fixtures/manual/) so the expected text is easy to check by hand.
+
+| Symptom | First place to look | Check |
+| --- | --- | --- |
+| The document never appears | [Parsing](recalldb/parsing.py), [chunking](recalldb/chunking.py) and [indexing](recalldb/indexing.py) | Did the relevant heading and lines survive ingestion? |
+| The document is indexed but invisible to one reader | [Access checks](recalldb/access.py) | Compare the reader’s permitted sources without broadening access. |
+| A different version ranks first | [Retrieval](recalldb/retrieval.py) | Inspect version constraints and the candidate passages. |
+| The right passage ranks well but no quote appears | [Evidence selection](recalldb/evidence.py) | Check the wording and whether other passages conflict. |
+
+The [parsing tests](tests/test_parsing.py), [access cases](tests/test_access.py) and [evidence tests](tests/test_evidence.py) isolate these decisions. Start there before downloading new weights or rebuilding a large index.
 
 ## Limitations
 
