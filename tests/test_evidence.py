@@ -293,3 +293,69 @@ def test_relevance_threshold_file_is_read_per_reranker_revision(tmp_path):
 def test_shipped_relevance_calibration_matches_the_pinned_reranker():
     data = json.loads((evidence.CALIBRATION_DIR / f"relevance-{config.RERANKER_REVISION}.json").read_text())
     assert data["reranker_revision"] == config.RERANKER_REVISION and "probe" in data["fit_on"]
+
+
+ACK = {
+    ("ack", "v1"): "# ack\nConsumers acknowledge each message. Batch acknowledgement is off.",
+    ("ack", "v2"): "# ack\n## Acknowledgements\nConsumers acknowledge each message or up to 256 messages per batch.",
+}
+
+
+def test_plural_and_singular_are_the_same_word_for_release_gaps():
+    v2 = hit("ack-v2-0", "ack", "v2", ACK[("ack", "v2")], semantic=0.8)
+    a = evidence.answer(
+        "maximum messages in one acknowledgement batch",
+        [v2],
+        0.34,
+        version="v2",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(ACK),
+    )
+    assert a["passages"] and a["release_gaps"] == []
+
+
+POOL = {
+    (
+        "pool",
+        "v1",
+    ): "# pool\nEach broker keeps at most 500 client connections. Connections idle for 10 minutes are closed.",
+    ("pool", "v2"): "# pool\nEach broker keeps at most 2000 client conns. Conns idle for 10 minutes are closed.",
+}
+
+
+def test_a_short_form_in_the_same_sentence_is_rewording_not_a_gap():
+    v2 = hit("pool-v2-0", "pool", "v2", POOL[("pool", "v2")], semantic=0.8)
+    a = evidence.answer(
+        "how long can a connection sit idle",
+        [v2],
+        0.34,
+        version="v2",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(POOL),
+        doc_text=lambda d, v: POOL[(d, v)],
+    )
+    assert a["passages"] and a["release_gaps"] == []
+
+
+def test_a_feature_added_inside_an_existing_sentence_is_still_a_gap():
+    sdk = {
+        ("sdk", "v1"): "# sdk\nThe Python and Go clients are supported.",
+        ("sdk", "v2"): "# sdk\nThe Python, Go and Java clients are supported.",
+    }
+    v1 = hit("sdk-v1-0", "sdk", "v1", sdk[("sdk", "v1")], semantic=0.8)
+    a = evidence.answer(
+        "Java client",
+        [v1],
+        0.34,
+        version="v1",
+        doc_versions=lambda d: ["v1", "v2"],
+        doc_tokens=_tokens_of(sdk),
+        doc_text=lambda d, v: sdk[(d, v)],
+    )
+    assert a["passages"] == [] and "java" in a["reason"]
+
+
+def test_initials_of_a_hyphenated_compound_are_a_short_form():
+    s2 = "A message with the time-to-live header set is dropped."
+    assert evidence.abbreviates("ttl", "time", s2) and evidence.abbreviates("ttl", "live", s2)
+    assert evidence.abbreviates("msgs", "messages", "") and not evidence.abbreviates("go", "java", "")

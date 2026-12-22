@@ -14,6 +14,9 @@ another release of the cited document but nowhere in the cited release ("release
 gap"): the question is about something that release does not have. Example: "dlq
 replay command" filtered to v1, where only dead-letter v2 mentions "replay". The
 rule needs the documents' full text (`doc_tokens`) and has no fitted parameter.
+Singular and plural count as the same word, and a term is not a gap when the
+other release's sentence also exists in this release with a short form in its
+place ("conns" for "connections", "ttl" for "time-to-live"): that is rewording.
 
 A single-release answer must also pass a relevance check when the cross-encoder
 is available: the reranker model reads the question and passage together and
@@ -35,6 +38,7 @@ from __future__ import annotations
 
 import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from . import config
@@ -83,15 +87,76 @@ def content_terms(query: str) -> set[str]:
     return {t for t in tokens(query) if not VERSION_TOKEN_RE.match(t) and not COMPARE_RE.fullmatch(t)}
 
 
-def release_gap(hit: dict, query: str, doc_tokens, doc_versions) -> dict | None:
-    """A query term that the hit's release lacks but another release of the same document has."""
-    here = doc_tokens(hit["doc"], hit["version"])
-    for term in sorted(content_terms(query)):
-        if term in here:
+def stem(token: str) -> str:
+    """Singular and plural count as one word ("acknowledgements" and "acknowledgement")."""
+    return token[:-1] if len(token) > 3 and token.endswith("s") and not token.endswith("ss") else token
+
+
+@lru_cache(maxsize=512)
+def _stems(toks: frozenset[str]) -> frozenset[str]:
+    return frozenset(stem(t) for t in toks)
+
+
+def _subsequence(short: str, long_: str) -> bool:
+    it = iter(long_)
+    return all(c in it for c in short)
+
+
+def abbreviates(word: str, term: str, sentence: str) -> bool:
+    """`word` is a short form of `term`: same first letter and its letters appear in order
+    ("ack"/"acknowledgement", "conns"/"connections", "msgs"/"messages"), or it is the
+    initials of a hyphenated compound containing `term` ("ttl"/"time-to-live")."""
+    if word == term:
+        return False
+    short, long_ = (word, term) if len(word) < len(term) else (term, word)
+    if len(short) >= 2 and short[0] == long_[0] and _subsequence(short, long_):
+        return True
+    for m in re.finditer(r"[A-Za-z]+(?:-[A-Za-z]+)+", sentence):
+        parts = m.group(0).lower().split("-")
+        if term in parts and word == "".join(p[0] for p in parts):
+            return True
+    return False
+
+
+REWORD_OVERLAP = 0.3  # Jaccard of the two sentences' other words, fixed before probe2 was run
+
+
+def reworded(term: str, here_text: str, other_text: str) -> bool:
+    """Another release says `term` in a sentence that this release has too, with a short form
+    of the term in its place: the wording changed, not the content."""
+    here = [set(tokens(m.group(0))) for m in SENTENCE_RE.finditer(here_text) if m.group(0).strip()]
+    for m in SENTENCE_RE.finditer(other_text):
+        theirs = set(tokens(m.group(0)))
+        if stem(term) not in {stem(t) for t in theirs}:
             continue
-        for other in doc_versions(hit["doc"]):
-            if other != hit["version"] and term in doc_tokens(hit["doc"], other):
-                return {"term": term, "doc": hit["doc"], "version": hit["version"], "found_in": other}
+        rest = {t for t in theirs if stem(t) != stem(term)}
+        for mine in here:
+            if len(rest & mine) / max(1, len(rest | mine)) < REWORD_OVERLAP:
+                continue
+            if any(abbreviates(stem(w), stem(term), m.group(0)) for w in mine - theirs):
+                return True
+    return False
+
+
+def _present(term: str, doc: str, version: str, doc_tokens, doc_versions, doc_text) -> tuple[bool, str | None]:
+    """(term is in this release, another release that has it). Rewordings count as present."""
+    if stem(term) in _stems(doc_tokens(doc, version)):
+        return True, None
+    for other in doc_versions(doc):
+        if other == version or stem(term) not in _stems(doc_tokens(doc, other)):
+            continue
+        if doc_text is not None and reworded(term, doc_text(doc, version), doc_text(doc, other)):
+            return True, None
+        return False, other
+    return False, None
+
+
+def release_gap(hit: dict, query: str, doc_tokens, doc_versions, doc_text=None) -> dict | None:
+    """A query term that the hit's release lacks but another release of the same document has."""
+    for term in sorted(content_terms(query)):
+        present, other = _present(term, hit["doc"], hit["version"], doc_tokens, doc_versions, doc_text)
+        if not present and other:
+            return {"term": term, "doc": hit["doc"], "version": hit["version"], "found_in": other}
     return None
 
 
@@ -208,13 +273,17 @@ def answer(
         if doc_tokens and doc_versions:
             # Pass 1: every release gap among the supporting passages.
             for h in ok:
-                gap = release_gap(h, query, doc_tokens, doc_versions)
+                gap = release_gap(h, query, doc_tokens, doc_versions, doc_text)
                 if gap:
                     gaps.append(gap)
             # Pass 2: once a term is known to belong to another release, no passage that
             # lacks it is evidence, whatever its rank (often an unrelated document).
             terms = {g["term"] for g in gaps}
-            ok = [h for h in ok if terms <= doc_tokens(h["doc"], h["version"])]
+            ok = [
+                h
+                for h in ok
+                if all(_present(t, h["doc"], h["version"], doc_tokens, doc_versions, doc_text)[0] for t in terms)
+            ]
         checked: dict | None = None
         if ok and relevance is not None and relevance_threshold is not None:
             head = ok[:RELEVANCE_DEPTH]
