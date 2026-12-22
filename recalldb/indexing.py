@@ -300,6 +300,9 @@ def reindex(
                 (collection, gen),
             )
             db.execute("delete from chunks where collection=%s and generation<>%s", (collection, gen))
+        # Refresh planner statistics after a bulk change; with stale estimates PostgreSQL
+        # can pick the wrong index (observed in the scale benchmark on a fresh database).
+        lock.execute("analyze chunks")
         return ReindexResult(gen, changed, len(plan), embedded, False)
     finally:
         lock.close()

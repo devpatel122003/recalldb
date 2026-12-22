@@ -123,7 +123,8 @@ def _embedded_note(d: Path) -> str:
     for line in (d / "raw.jsonl").open():
         row = json.loads(line)
         if row.get("kind") == "ingest":
-            return ", including MiniLM embedding" if row["embedded"] else ", vectors from the embedding cache"
+            cached = row["chunks"] - row["embedded"]
+            return f"; {row['embedded']:,} passages embedded with MiniLM, {cached:,} vectors reused from the cache"
     return ""
 
 
@@ -254,8 +255,44 @@ def plot_hnsw(dirs: list[Path], out: Path) -> None:
     plt.close(fig)
 
 
+def headline(d: Path, sci: Path | None) -> str:
+    """The README summary paragraph, computed from raw rows so no number is typed by hand."""
+    m, s = load(d)
+    cfg = "hybrid/heading"
+    rows = [json.loads(line) for line in (d / "raw.jsonl").open()]
+    q = [r for r in rows if r.get("kind") == "quality" and r["config"] == cfg]
+    queries = {r["query"]: r for r in json.loads((ROOT / "evaluation" / "versioned_queries.json").read_text())}
+    spans = covered = 0
+    for r in q:
+        if r["answerable"]:
+            n = len(queries[r["query"]]["relevant"])
+            spans += n
+            covered += round(r["recall10"] * n)
+    un = [r for r in q if not r["answerable"]]
+    ans = [r for r in q if r["answerable"]]
+    text = (
+        f"On {len(q)} held-out questions over versioned documents ([run]({rel(d)}), [method](BENCHMARKS.md)), the "
+        f"default hybrid search put {covered} of {spans} judged passages in the top 10 and abstained on "
+        f"{sum(r['missed'] for r in ans)} of {len(ans)} answerable questions. Abstention is the weak part: "
+        f"{sum(r['answered'] for r in un)} of the {len(un)} questions whose answer does not exist in the requested "
+        'release were still answered, because a similarity threshold cannot tell "same topic" from "fact present".'
+    )
+    if sci:
+        _, ss = load(sci)
+        c = ss["configs"]
+        best = max(c, key=lambda k: c[k]["ndcg10"])
+        text += (
+            f" On the public BEIR SciFact test set ({ss['queries']} queries, [run]({rel(sci)})), the best nDCG@10 came "
+            f"from `{best}` ({c[best]['ndcg10']:.3f}); embeddings alone scored {c['semantic']['ndcg10']:.3f} and "
+            f"BM25 alone {c['bm25']['ndcg10']:.3f}."
+        )
+    return text
+
+
 def blocks() -> dict[str, str]:
     out = {}
+    if d := latest("quality-versioned-held"):
+        out["headline"] = headline(d, latest("quality-scifact-test"))
     if d := latest("original-repro"):
         out["original"] = original_table(d)
     if d := latest("quality-versioned-held"):

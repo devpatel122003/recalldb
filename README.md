@@ -1,62 +1,119 @@
 # RecallDB
 
-RecallDB searches different versions of technical manuals and shows the exact passages behind each answer. It combines keyword matches with a model that finds similar meanings.
+Search two releases of the same technical manual, get an answer made only of quotations, and open the exact lines each quotation came from. When one release has no supporting passage, RecallDB says which one is missing instead of guessing.
 
-## Try a simple example
+## Demo: "Which retry setting changed?"
 
-Ask “Which retry setting changed between releases?” The example manuals say version 1 allows two retries and version 2 allows five. Follow the links to check both sources.
+![Search workspace answering "Which retry setting changed?" with a v1 quotation (2 retries) and a v2 quotation (5 retries), above three ranking columns: lexical hits (empty), semantic candidates and fused order](docs/screenshots/answer-desktop.png)
 
-**What to look for**
+The answer panel quotes v1 ("to 2") and v2 ("to 5") from the shipped fixtures. The lexical column is empty because PostgreSQL text search requires every word of the question to appear; the embedding search found both passages, and reciprocal rank fusion merged the lists. "Open source" shows the stored document with the cited character range highlighted:
 
-Open http://127.0.0.1:8000 and compare the three result columns. Try “weather forecast” to see how the app handles missing evidence.
+![Source panel showing retry_limit-v2.md with the cited sentence highlighted, line and character offsets above it](docs/screenshots/source-desktop.png)
 
-## Get the code
+A question with no evidence gets no answer:
 
-If you already have the implementation branch, skip this step. Otherwise, install Git and run
+![Answer panel reading "Insufficient evidence" for the query "weather forecast"](docs/screenshots/abstain-desktop.png)
+
+## What the evaluation found
+
+<!-- results:headline -->
+<!-- /results:headline -->
+
+![Scatter plot of nDCG@10 against p50 latency for every configuration on the held-out version-aware set](docs/results/accuracy-vs-latency.svg)
+
+Details, hardware and raw data: [BENCHMARKS.md](BENCHMARKS.md).
+
+## Quick start
+
+Prerequisites: Python 3.12, Docker with Compose (or a local PostgreSQL 16 with the pgvector extension), about 2 GB of disk for PyTorch, and network access once to download the pinned model weights.
 
 ```bash
-git clone --branch implementation https://github.com/devpatel122003/recalldb.git
+git clone https://github.com/devpatel122003/recalldb.git
 cd recalldb
-```
-
-## Run the demo
-
-Use Python 3.12, Docker Compose, PostgreSQL 16 with pgvector and outbound access for the first MiniLM download. From this folder in Bash, run the following commands in order. 
- 
-```bash
-python3 -m venv .venv && . .venv/bin/activate
-docker compose up -d --wait
-until docker compose exec -T postgres pg_isready -U postgres >/dev/null; do sleep 1; done
-export DATABASE_URL="postgres://postgres:localdemo@127.0.0.1:55433/postgres?sslmode=disable"
+python3.12 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements.txt
-python app.py && python -m uvicorn app:app
+docker compose up -d --wait
+export DATABASE_URL="postgres://postgres:localdemo@127.0.0.1:55433/postgres?sslmode=disable"
+python -m recalldb models download   # explicit download of the pinned MiniLM and cross-encoder weights
+python app.py                         # indexes fixtures/manual, prints the original benchmark
+python -m recalldb serve              # open http://127.0.0.1:8000
 ```
 
-Open http://127.0.0.1:8000 for the ranking comparison. Ask which retry setting changed between releases. The cited values are 2 and 5. Try weather forecast for abstention. POST {"query":"retry_limit","version":"v1","mode":"hybrid","k":5} to /search or /answer. Use rerank=true in the JSON object to download and try the optional cross-encoder. Run `REAL_MODEL=1 python -m pytest -q` for the additional model regression. Regenerate the shipped corpus and judgments with `python corpus.py`.
+`python app.py` prints three JSON lines (text, semantic, hybrid). Expected quality values: Recall@5 0.412 / 1.0 / 1.0 and abstention errors 10 / 0 / 0; latency depends on your machine.
 
-Exact cosine scans make ranking transparent on a tiny corpus. The evidence cutoff is a heuristic and may accept unrelated passages. Collection names are trusted local identifiers. The fixture indexer expects document-version.md names. The optional reranker and large-corpus HNSW comparison are unmeasured. First use downloads model weights into the local cache. No hosted model key is needed.
-
-## Verification
-
-After stopping the demo, run these commands in the same environment.
+From the command line instead of the browser:
 
 ```bash
-python -m pytest -q
-python app.py
+curl -s localhost:8000/answer -H 'Content-Type: application/json' -d '{"query":"Which retry setting changed?"}'
+curl -s localhost:8000/search -H 'Content-Type: application/json' -d '{"query":"retry_limit","version":"v1","mode":"hybrid","k":5}'
+python -m recalldb ingest path/to/docs-or-archive.zip --collection mydocs --grant demo
+python -m recalldb documents --collection mydocs --include-retired
 ```
 
-Stop the server with Ctrl+C if running. Use a disposable working copy for generated state. Run `docker compose down` to stop the local database.
+Offline, without PyTorch: `pip install -r requirements/test.txt` and `export RECALLDB_ENCODER=hash` use a deterministic hashing encoder. It is for tests and plumbing only; its scores mean nothing.
+
+### Tests
+
+```bash
+python -m pytest -q                                        # needs DATABASE_URL; creates and drops its own database
+REAL_MODEL=1 python -m pytest -q tests/test_real_model.py  # pinned MiniLM regression
+ruff check . && ruff format --check . && mypy
+```
+
+### Cleanup
+
+Stop the server with Ctrl+C, then:
+
+```bash
+docker compose down -v   # removes the database volume
+rm -rf runs/2*-local*    # only if you created runs you do not want
+```
+
+Model weights live in the Hugging Face cache (`~/.cache/huggingface` unless `HF_HOME` is set).
 
 ## How it works
 
-```text
-Markdown → digest scan → pgvector + GIN → reciprocal rank fusion → citations
+```mermaid
+flowchart LR
+  U["Upload (UI) or CLI ingest"] --> S["sources.py<br/>type, size and archive limits"]
+  S --> P["parsing.py<br/>Markdown, inert HTML,<br/>PDF in a time and memory limited child"]
+  P --> D[("documents<br/>every revision + full text")]
+  D --> C["chunking.py<br/>heading or token window,<br/>exact character offsets"]
+  C --> I["indexing.py<br/>staging generation,<br/>embedding cache"]
+  I -->|"one-row atomic switch"| K[("chunks<br/>GIN text index + pgvector")]
+  Q["POST /search, /answer"] --> A["access.py<br/>principal grants"]
+  A --> R["retrieval.py<br/>text, BM25, cosine,<br/>RRF, optional rerank"]
+  K --> R
+  R --> E["evidence.py<br/>quotations, missing releases,<br/>conflicts"]
+  E --> W["workspace UI and /source citations"]
 ```
 
-Start with [app.py](app.py) to see how documents are indexed, ranked and cited.
+* **Ingestion** stores each parsed revision with its full text, chunks it with exact offsets, and writes a complete new generation that becomes visible through one pointer update. Unchanged text reuses cached vectors. See the [design note](docs/DESIGN.md) for why it publishes by generation rather than updating rows.
+* **Retrieval** checks the caller's grants first, filters by collection, generation and version in SQL, then ranks. Fusion adds `1/(60 + rank)` per list and breaks ties by passage ID.
+* **Answers** are quotations only. A comparison needs a supporting passage from each requested release; the semantic evidence threshold (0.2733 for the pinned MiniLM) was fitted on tuning questions only ([calibration file](calibration/c9745ed1d9f207416be6d2e6f8de32d1f16199bf.json)).
 
-## Measured results
+## Limitations
 
-Recall@5 was 0.412 for text and 1.0 for both semantic and fused rankings. The small authored corpus does not establish general retrieval accuracy.
+* Abstention is unreliable on questions about a feature that exists in another release, or about a nearby topic. See the evaluation above.
+* Comparisons cite the first passing passage per release, which is sometimes an overview section rather than the changed line.
+* Principals are simulated with a request header; there is no authentication. Do not expose the server beyond localhost.
+* No OCR: scanned PDFs are rejected with a reason. No URL crawling by design.
+* Exact vector search is used on the request path. At 100,000 synthetic passages an exact scan took about 73 ms p50 on the benchmark machine; HNSW is measured in [BENCHMARKS.md](BENCHMARKS.md) but not enabled.
+* The evaluation sets are small and authored for this project (20 + 24 documents, 30 + 35 questions). They test version handling, not general retrieval quality; SciFact is the only public benchmark.
 
-[Benchmark details](BENCHMARKS.md) · [Raw results](results.jsonl) · [Project requirements](PROJECT.md)
+## More
+
+* [BENCHMARKS.md](BENCHMARKS.md): every measured result, method and confounders
+* [docs/DESIGN.md](docs/DESIGN.md): main design decision and the rejected alternative
+* [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md): requirements and the tests that check them
+* [docs/demo.md](docs/demo.md): 75-second demo script and how screenshots were made
+* [docs/ARTICLE.md](docs/ARTICLE.md): "Why semantic and hybrid tied, and what changed on harder queries" (draft)
+* [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md)
+
+## Credits
+
+* Embeddings: [sentence-transformers/all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache-2.0), pinned revision `c9745ed1`.
+* Optional reranker: [cross-encoder/ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (Apache-2.0), pinned revision `233902d2`.
+* Vector search: [pgvector](https://github.com/pgvector/pgvector) for PostgreSQL.
+* Public benchmark: SciFact (Wadden et al., 2020) through BEIR (Thakur et al., 2021), downloaded at run time and not redistributed; see the license note in `evaluation/datasets.py`.
+* The fixture documents and questions in `fixtures/` and `evaluation/` were written for this repository and describe fictional software.
