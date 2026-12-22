@@ -171,18 +171,15 @@ def answer(
     if not comparison:
         gaps = []
         if doc_tokens and doc_versions:
-            kept = []
+            # Pass 1: every release gap among the supporting passages.
             for h in ok:
                 gap = release_gap(h, query, doc_tokens, doc_versions)
-                # Once a term is known to belong to another release, a lower-ranked passage
-                # that lacks it (often from an unrelated document) is not evidence either.
-                if not gap and any(g["term"] not in doc_tokens(h["doc"], h["version"]) for g in gaps):
-                    continue
                 if gap:
                     gaps.append(gap)
-                else:
-                    kept.append(h)
-            ok = kept
+            # Pass 2: once a term is known to belong to another release, no passage that
+            # lacks it is evidence, whatever its rank (often an unrelated document).
+            terms = {g["term"] for g in gaps}
+            ok = [h for h in ok if terms <= doc_tokens(h["doc"], h["version"])]
         if ok:
             return dict(base, passages=[_payload(ok[0])], quotes=[quote(ok[0], query)], release_gaps=gaps)
         reason = "Insufficient evidence"

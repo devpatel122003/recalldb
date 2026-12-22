@@ -228,7 +228,9 @@ FAMILIES: list[dict] = [
                 [("v3", "segments older than 2 hours move to object storage")],
                 None,
             ),
-            ("wrong", "tiered storage segment age", "v1", [], None),
+            # Labelled "wrong" until the fresh storage-tiering family added a v1 page that
+            # answers it; relabelled after that overlap was found (see BENCHMARKS.md).
+            ("version", "tiered storage segment age", "v1", [("v1@storage-tiering", "(default 7 days)")], None),
             (
                 "compare",
                 "compare tiered storage between v2 and v3",

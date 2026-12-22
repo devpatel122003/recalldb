@@ -236,12 +236,18 @@
  {
   "family": "retention",
   "split": "held",
-  "kind": "wrong",
+  "kind": "version",
   "query": "tiered storage segment age",
   "version": "v1",
   "versions": null,
-  "relevant": [],
-  "answerable": false
+  "relevant": [
+   {
+    "doc": "storage-tiering",
+    "version": "v1",
+    "quote": "(default 7 days)"
+   }
+  ],
+  "answerable": true
  },
  {
   "family": "retry-policy",

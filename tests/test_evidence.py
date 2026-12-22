@@ -196,3 +196,18 @@ def test_release_gap_also_refuses_unrelated_passages_without_the_term():
         doc_tokens=_tokens_of(texts),
     )
     assert a["passages"] == [] and "replay" in a["reason"]
+
+
+def test_release_gap_refuses_a_higher_ranked_unrelated_passage():
+    texts = {**DLQ, ("quotas", "v1"): "# quotas\nEach tenant may publish 1000 messages per second."}
+    other = hit("quotas-v1-0", "quotas", "v1", texts[("quotas", "v1")], semantic=0.9)  # ranked first
+    v1 = hit("dlq-v1-0", "dlq", "v1", DLQ[("dlq", "v1")], semantic=0.8)
+    a = evidence.answer(
+        "dlq replay command",
+        [other, v1],
+        0.34,
+        version="v1",
+        doc_versions=lambda d: ["v1", "v2"] if d == "dlq" else ["v1"],
+        doc_tokens=_tokens_of(texts),
+    )
+    assert a["passages"] == [] and "replay" in a["reason"]
