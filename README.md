@@ -33,7 +33,7 @@ git clone https://github.com/devpatel122003/recalldb.git
 cd recalldb
 python3.12 -m venv .venv && . .venv/bin/activate
 python -m pip install -r requirements.txt
-docker compose up -d --wait
+docker compose up -d --wait            # waits for the health check; set RECALLDB_PG_PORT to use a port other than 55433
 export DATABASE_URL="postgres://postgres:localdemo@127.0.0.1:55433/postgres?sslmode=disable"
 python -m recalldb models download   # explicit download of the pinned MiniLM and cross-encoder weights
 python app.py                         # indexes fixtures/manual, prints the original benchmark
