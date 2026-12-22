@@ -26,7 +26,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 from psycopg.types.json import Jsonb
 
-from . import config
+from . import config, vectorindex
 from .chunking import CHUNKERS, chunk
 from .db import connect, one
 from .encoders import Encoder
@@ -255,6 +255,7 @@ def reindex(
         new = {r["id"]: r["digest"] for r in plan}
         changed = sum(old.get(k) != d for k, d in new.items())
         if base is not None and new == old:
+            vectorindex.ensure(collection, len(plan), lock)  # a changed size threshold still applies
             return ReindexResult(base, 0, len(plan), 0, True)
         (gen,) = one(lock.execute("select nextval('generation_seq')"))
         lock.execute(
@@ -347,6 +348,7 @@ def reindex(
         # Refresh planner statistics after a bulk change; with stale estimates PostgreSQL
         # can pick the wrong index (observed in the scale benchmark on a fresh database).
         lock.execute("analyze chunks")
+        vectorindex.ensure(collection, len(plan), lock)
         return ReindexResult(gen, changed, len(plan), embedded, False)
     finally:
         lock.close()

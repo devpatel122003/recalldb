@@ -21,7 +21,7 @@ import numpy as np
 from evaluation import datasets
 from evaluation.metrics import first_hits, mrr, ndcg_at, recall_at
 from evaluation.runlog import Run, latency_stats
-from recalldb import api, encoders, indexing, retrieval
+from recalldb import api, config, encoders, indexing, retrieval, vectorindex
 from recalldb.retrieval import Query
 
 COLL = "beir-scifact"
@@ -41,6 +41,7 @@ def main(argv=None) -> int:
     p.add_argument("--modes", default="text,bm25,semantic,hybrid,hybrid_bm25")
     p.add_argument("--reps", type=int, default=2)
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--name", default="quality-scifact-test")
     a = p.parse_args(argv)
     enc = encoders.MINILM
     api.use_encoder(enc)
@@ -53,7 +54,7 @@ def main(argv=None) -> int:
     setup_s = time.perf_counter() - t
     modes = a.modes.split(",")
     run = Run(
-        "quality-scifact-test",
+        a.name,
         seed=a.seed,
         data={
             "dataset": "BEIR SciFact",
@@ -73,6 +74,11 @@ def main(argv=None) -> int:
             "setup_seconds": setup_s,
             "reindex": vars(rx),
             "warmup": "3 untimed queries per mode",
+            "vector_index": {
+                "hnsw_min_passages": config.hnsw_min_passages(),
+                "hnsw_ef_search": config.hnsw_ef_search(),
+                "hnsw_index_present": vectorindex.has_index(COLL),
+            },
         },
     )
     enc.encode(["warmup"])
@@ -98,6 +104,7 @@ def main(argv=None) -> int:
                 "mrr": mrr(ranks),
                 "ndcg10": ndcg_at(docs, units, lambda h, u: h["doc"] == u, 10),
                 "relevant": len(units),
+                "hnsw": any("HNSW" in n for n in out["notes"]),
             }
             rows.append(row)
             run.record(kind="quality", config=mode, **row)

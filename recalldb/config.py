@@ -66,6 +66,23 @@ def encoder_name() -> str:
     return os.getenv("RECALLDB_ENCODER", "minilm")
 
 
+def hnsw_min_passages() -> int | None:
+    """Collections at least this large get an HNSW index; RECALLDB_HNSW_MIN_PASSAGES=off disables it."""
+    value = os.getenv("RECALLDB_HNSW_MIN_PASSAGES", "20000")
+    return None if value.lower() in ("off", "0", "") else int(value)
+
+
+def hnsw_ef_search() -> int:
+    return int(os.getenv("RECALLDB_HNSW_EF_SEARCH", "200"))
+
+
+def hnsw_build_memory() -> str:
+    value = os.getenv("RECALLDB_HNSW_BUILD_MEMORY", "512MB")
+    if not re.fullmatch(r"\d+(kB|MB|GB)", value):
+        raise ValueError("RECALLDB_HNSW_BUILD_MEMORY must look like 512MB")
+    return value
+
+
 def auth_enabled() -> bool:
     """Require an API key on every API request (see auth.py)."""
     return os.getenv("RECALLDB_AUTH", "0") == "1"

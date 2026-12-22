@@ -34,7 +34,7 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel, Field, field_validator
 
-from . import access, encoders
+from . import access, config, encoders, vectorindex
 from .db import reader
 from .encoders import Encoder
 
@@ -311,17 +311,38 @@ def query_vector(text: str, encoder: Encoder) -> np.ndarray:
     return v
 
 
-def _semantic_leg(q: Query, gen: int, vec: np.ndarray) -> list[tuple[dict, float]]:
+def _semantic_leg(q: Query, gen: int, vec: np.ndarray, notes: list[str] | None = None) -> list[tuple[dict, float]]:
     vclause, vparams = _version_clause(q)
-    rows = (
-        _db()
-        .execute(
-            f"select {COLUMNS}, 1 - (embedding <=> %s) as score from chunks "
-            f"where collection=%s and generation=%s{vclause} order by embedding <=> %s, id limit %s",
-            [vec, q.collection, gen, *vparams, vec, q.candidates * COLLAPSE_OVERFETCH],
-        )
-        .fetchall()
+    limit = q.candidates * COLLAPSE_OVERFETCH
+    sql = (
+        f"select {COLUMNS}, 1 - (embedding <=> %s) as score from chunks "
+        f"where collection=%s and generation=%s{vclause} order by embedding <=> %s, id limit %s"
     )
+    params = [vec, q.collection, gen, *vparams, vec, limit]
+    db = _db()
+    rows = None
+    if vectorindex.has_index(q.collection):
+        # The ", id" tie-break would stop the planner from using the index; order by distance only
+        # and sort ties by id in Python.
+        approx = sql.replace("order by embedding <=> %s, id", "order by embedding <=> %s")
+        # An HNSW walk returns at most ef_search rows, so it must cover the rows asked for.
+        ef = max(config.hnsw_ef_search(), limit)
+        with db.transaction():
+            db.execute(f"set local hnsw.ef_search = {int(ef)}")
+            if vectorindex.pgvector_version(db) >= (0, 8):
+                db.execute("set local hnsw.iterative_scan = strict_order")
+            rows = db.execute(approx, params).fetchall()
+        if len(rows) == limit:
+            rows.sort(key=lambda r: (-float(r[-1]), r[0]))
+            if notes is not None:
+                notes.append(f"vector search: HNSW index, ef_search={ef}")
+        else:
+            rows = None  # the filtered walk came up short: answer exactly instead
+    if rows is None:
+        with db.transaction():
+            if vectorindex.has_index(q.collection):
+                db.execute("set local enable_indexscan = off")
+            rows = db.execute(sql, params).fetchall()
     return _collapse([(dict(zip(KEYS, r[:-1], strict=True)), float(r[-1])) for r in rows], q.candidates)
 
 
@@ -359,7 +380,7 @@ def search(q: Query, principal: str, encoder: Encoder | None = None) -> dict:
             if leg == "semantic":
                 vec = query_vector(q.query, encoder)
                 t = lap("embed_ms", t)
-                lists["semantic"] = _semantic_leg(q, gen, vec)
+                lists["semantic"] = _semantic_leg(q, gen, vec, notes)
                 t = lap("semantic_ms", t)
             elif leg == "text":
                 lists["text"] = _text_leg(q, gen)
